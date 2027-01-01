@@ -3,7 +3,12 @@ import type { Messages } from './en';
 const es: Messages = {
   langName: 'Español',
   meta: {
-    title: 'Cyber Repo Radar — nuevos repositorios de ciberseguridad en GitHub',
+    title: 'GitHub hacking y ciberseguridad: repositorios nuevos',
+  },
+  hero: {
+    title: 'Repositorios nuevos de GitHub sobre hacking ético y ciberseguridad',
+    intro:
+      'Descubre herramientas de hacking ético, OSINT, pentesting y análisis de malware publicadas en GitHub. El radar se actualiza cada 3 horas y descarta repositorios con patrones sospechosos, pero no revisa su código.',
   },
   header: {
     tagline: 'Radar en vivo de nuevos repositorios de ciberseguridad en GitHub',
@@ -116,7 +121,7 @@ const es: Messages = {
   },
   security: {
     title: 'Aviso de seguridad',
-    body: 'Listar un repositorio no significa respaldarlo. Las herramientas de seguridad nuevas y los “PoC de exploits” son una vía común para distribuir malware. Lee el código y ejecútalo solo en un entorno aislado.',
+    body: 'Listar un repositorio no significa respaldarlo. Las herramientas de seguridad nuevas y los “PoC de exploits” son una vía común para distribuir malware. Lee el código y ejecútalo solo en un entorno aislado. Uso educativo y profesional: prueba estas herramientas solo en sistemas propios o con autorización.',
   },
   states: {
     loadingFull: 'Cargando el dataset completo…',

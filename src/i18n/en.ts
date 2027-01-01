@@ -1,7 +1,12 @@
 const en = {
   langName: 'English',
   meta: {
-    title: 'Cyber Repo Radar — new cybersecurity repositories on GitHub',
+    title: 'GitHub hacking tools and security repos, updated live',
+  },
+  hero: {
+    title: 'New GitHub repositories for ethical hacking and cybersecurity',
+    intro:
+      'Discover ethical hacking, OSINT, pentesting and malware analysis tools published on GitHub. The radar updates every 3 hours and filters out repositories with suspicious patterns, but it does not review their code.',
   },
   header: {
     tagline: 'Live radar of new cybersecurity repositories on GitHub',
@@ -114,7 +119,7 @@ const en = {
   },
   security: {
     title: 'Security notice',
-    body: 'Listing a repository is not an endorsement. New security tools and “PoC exploits” are a common way to spread malware. Read the code and run it only in an isolated environment.',
+    body: 'Listing a repository is not an endorsement. New security tools and “PoC exploits” are a common way to spread malware. Read the code and run it only in an isolated environment. For educational and professional use: test these tools only on systems you own or are authorized to test.',
   },
   states: {
     loadingFull: 'Loading the full dataset…',

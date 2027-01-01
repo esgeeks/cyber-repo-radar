@@ -1,15 +1,26 @@
 import { useCallback, useEffect, useState } from 'react';
+import { readBoot } from '../lib/boot';
 import { ROOT } from '../lib/paths';
 import type { Dataset } from '../lib/types';
 
+/**
+ * Data available so far. `full` is repos.json; `recent` (last 7 days) and `popular` (first page of
+ * Popular) are small files for the first paint. `data` is the best general dataset loaded so far.
+ */
 export type DatasetState =
   | { status: 'loading' }
   | { status: 'error'; message: string }
-  /** `complete` is false while only recent.json (last 7 days) is loaded. */
-  | { status: 'ready'; data: Dataset; complete: boolean; fullError?: string };
+  | { status: 'ready'; data: Dataset; complete: boolean; fullError?: string; sources: DataSources };
+
+export interface DataSources {
+  full?: Dataset;
+  recent?: Dataset;
+  popular?: Dataset;
+}
 
 export const REAL_URL = `${ROOT}data/repos.json`;
 export const RECENT_URL = `${ROOT}data/recent.json`;
+export const POPULAR_URL = `${ROOT}data/popular.json`;
 export const DEMO_URL = `${ROOT}data/demo.json`;
 
 export function isDataset(value: unknown): value is Dataset {
@@ -27,23 +38,40 @@ async function load(url: string): Promise<Dataset> {
   return data;
 }
 
+function ready(sources: DataSources, fullError?: string): DatasetState {
+  const data = sources.full ?? sources.recent ?? sources.popular!;
+  return { status: 'ready', data, complete: Boolean(sources.full), fullError, sources };
+}
+
+function initialState(demo: boolean): DatasetState {
+  const boot = demo ? null : readBoot();
+  return boot ? ready({ popular: boot.dataset }) : { status: 'loading' };
+}
+
 /**
- * Loads data in two phases: recent.json (small, last 7 days) for a fast first paint, then the
- * full repos.json in the background. `demo` loads the fictional dataset instead.
+ * Starts from the Popular first page embedded in the prerendered HTML (or popular.json), adds
+ * recent.json, then the full repos.json in the background. `demo` loads the fictional dataset instead.
  * In development, falls back to the demo dataset if no real data has been generated yet.
  */
 export function useDataset(demo: boolean) {
-  const [state, setState] = useState<DatasetState>({ status: 'loading' });
+  const [state, setState] = useState<DatasetState>(() => initialState(demo));
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
-    setState({ status: 'loading' });
+    const sources: DataSources = {};
+    const boot = demo ? null : readBoot();
+    if (boot) sources.popular = boot.dataset;
+    if (attempt > 0 || !boot) setState(boot ? ready({ ...sources }) : { status: 'loading' });
+    const publish = (fullError?: string) => {
+      if (!cancelled && (sources.full || sources.recent || sources.popular)) setState(ready({ ...sources }, fullError));
+    };
+
     (async () => {
       if (demo) {
         try {
-          const data = await load(DEMO_URL);
-          if (!cancelled) setState({ status: 'ready', data, complete: true });
+          sources.full = await load(DEMO_URL);
+          publish();
         } catch (err) {
           if (!cancelled) setState({ status: 'error', message: (err as Error).message });
         }
@@ -52,32 +80,42 @@ export function useDataset(demo: boolean) {
 
       const full = load(REAL_URL);
       full.catch(() => {}); // handled below
-      try {
-        const recent = await load(RECENT_URL);
-        if (!cancelled && recent.meta.subset) setState({ status: 'ready', data: recent, complete: false });
-      } catch {
-        /* older deployments have no recent.json: wait for the full file */
+      const small: Promise<void>[] = [
+        load(RECENT_URL).then((d) => {
+          if (d.meta.subset?.kind === 'recent' && !sources.full) {
+            sources.recent = d;
+            publish();
+          }
+        }),
+      ];
+      if (!sources.popular) {
+        small.push(
+          load(POPULAR_URL).then((d) => {
+            if (d.meta.subset?.kind === 'popular' && !sources.full) {
+              sources.popular = d;
+              publish();
+            }
+          }),
+        );
       }
+      // Older deployments have no recent.json or popular.json: the full file is awaited below.
+      await Promise.allSettled(small);
       try {
-        const data = await full;
-        if (!cancelled) setState({ status: 'ready', data, complete: true });
+        sources.full = await full;
+        publish();
       } catch (err) {
         if (cancelled) return;
         if (import.meta.env.DEV) {
           try {
-            const data = await load(DEMO_URL);
-            if (!cancelled) setState({ status: 'ready', data, complete: true });
+            sources.full = await load(DEMO_URL);
+            publish();
             return;
           } catch {
             /* fall through */
           }
         }
-        setState((prev) =>
-          // Keep showing the recent subset if only the full file failed.
-          prev.status === 'ready'
-            ? { ...prev, fullError: (err as Error).message }
-            : { status: 'error', message: (err as Error).message },
-        );
+        if (sources.recent || sources.popular) publish((err as Error).message);
+        else setState({ status: 'error', message: (err as Error).message });
       }
     })();
     return () => {

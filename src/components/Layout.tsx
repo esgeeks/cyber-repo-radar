@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useI18n } from '../i18n';
 import type { Route } from '../lib/url-state';
 import { RadarLogo } from './Icons';
+import { useNow } from '../hooks/useNow';
 
 interface HeaderProps {
   route: Route;
@@ -61,6 +62,7 @@ export function Header({ route, homeHref, aboutHref, privacyHref, right }: Heade
 
 export function Footer({ aboutHref, privacyHref }: { aboutHref: string; privacyHref: string }) {
   const { t } = useI18n();
+  const year = new Date(useNow()).getFullYear();
   return (
     <footer className="mt-16 border-t border-line">
       <div className="mx-auto max-w-7xl space-y-3 px-4 py-8 text-xs leading-relaxed text-faint">
@@ -69,7 +71,7 @@ export function Footer({ aboutHref, privacyHref }: { aboutHref: string; privacyH
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 font-mono">
           <span>
             {t.footer.by}{' '}
-            <a href="https://www.esgeeks.com/" className="text-muted hover:text-accent" rel="noopener">
+            <a href="https://esgeeks.com/" className="text-muted hover:text-accent" rel="noopener">
               EsGeeks
             </a>
           </span>
@@ -80,7 +82,7 @@ export function Footer({ aboutHref, privacyHref }: { aboutHref: string; privacyH
           <a href={privacyHref} className="text-muted hover:text-accent">
             {t.header.nav.privacy}
           </a>
-          <span>© {new Date().getFullYear()} EsGeeks</span>
+          <span>© {year} EsGeeks</span>
         </div>
       </div>
     </footer>

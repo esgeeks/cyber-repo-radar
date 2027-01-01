@@ -67,7 +67,7 @@ describe('buildRepos', () => {
   it('attaches reviews by owner/name (case-insensitive)', () => {
     const { repos } = buildRepos([result([makeItem({ id: 12, full_name: 'Acme/Recon' })])], {
       now: NOW,
-      reviews: { 'acme/recon': { url: 'https://www.esgeeks.com/recon/', title: 'Recon review' } },
+      reviews: { 'acme/recon': { url: 'https://esgeeks.com/recon/', title: 'Recon review' } },
     });
     expect(repos[0]!.review?.title).toBe('Recon review');
   });

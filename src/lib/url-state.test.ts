@@ -22,12 +22,55 @@ describe('url state', () => {
 
   it('ignores invalid values', () => {
     const s = parseHash('#/?tab=hack&cat=nope&stars=-3&days=13&sort=x');
-    expect(s.filters).toEqual(DEFAULT_FILTERS);
+    // Not the landing page and no valid tab: the pre-existing default ("Last 7 days").
+    expect(s.filters).toEqual({ ...DEFAULT_FILTERS, tab: 'week' });
   });
 
   it('parses static pages and rejects malformed repo paths', () => {
     expect(parseHash('#/about').route).toEqual({ name: 'about' });
     expect(parseHash('#/privacy').route).toEqual({ name: 'privacy' });
     expect(parseHash('#/repo/<script>/x').route).toEqual({ name: 'home' });
+  });
+
+  describe('Popular is the landing tab; links made before keep opening what they opened', () => {
+    it.each(['', '#', '#/'])('opens Popular on the landing page (%j)', (hash) => {
+      expect(parseHash(hash).filters.tab).toBe('popular');
+      expect(DEFAULT_FILTERS.tab).toBe('popular');
+    });
+
+    it.each([
+      ['#/?cat=osint', { tab: 'week', category: 'osint' }],
+      ['#/?q=nmap', { tab: 'week', query: 'nmap' }],
+      ['#/?lang=Go&stars=10', { tab: 'week', language: 'Go', minStars: 10 }],
+      ['#/?demo=1', { tab: 'week' }],
+      ['#/repo/acme/recon', { tab: 'week' }],
+      ['#/?tab=month', { tab: 'month' }],
+      ['#/?tab=popular&cat=osint', { tab: 'popular', category: 'osint' }],
+      ['#/?tab=updated', { tab: 'updated' }],
+    ])('old link %s still opens the same view', (hash, expected) => {
+      expect(parseHash(hash).filters).toEqual({ ...DEFAULT_FILTERS, ...expected });
+    });
+
+    it('keeps the route of old detail links', () => {
+      expect(parseHash('#/repo/acme/recon').route).toEqual({ name: 'repo', fullName: 'acme/recon' });
+    });
+
+    it('writes the tab explicitly in every link except the landing page', () => {
+      const home = { name: 'home' as const };
+      expect(buildHash({ route: home, filters: DEFAULT_FILTERS, demo: false })).toBe('#/');
+      expect(buildHash({ route: home, filters: { ...DEFAULT_FILTERS, tab: 'week' }, demo: false })).toBe('#/?tab=week');
+      expect(buildHash({ route: home, filters: { ...DEFAULT_FILTERS, category: 'osint' }, demo: false })).toBe('#/?cat=osint&tab=popular');
+      expect(buildHash({ route: { name: 'repo', fullName: 'acme/recon' }, filters: DEFAULT_FILTERS, demo: false })).toBe('#/repo/acme/recon?tab=popular');
+    });
+
+    it.each([
+      { tab: 'week' as const },
+      { tab: 'popular' as const, category: 'osint' as const },
+      { tab: 'week' as const, query: 'recon' },
+      { tab: 'popular' as const, demo: true },
+    ])('links built now round-trip: %j', ({ demo = false, ...patch }) => {
+      const state = { route: { name: 'home' as const }, filters: { ...DEFAULT_FILTERS, ...patch }, demo };
+      expect(parseHash(buildHash(state))).toEqual(state);
+    });
   });
 });

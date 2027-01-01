@@ -5,7 +5,8 @@ import { CATEGORY_IDS, type CategoryId } from '../lib/types';
 interface Props {
   filters: Filters;
   languages: { language: string; count: number }[];
-  categoryCounts: Map<CategoryId, number>;
+  /** Null while only the first page of Popular is loaded (counts would be partial). */
+  categoryCounts: Map<CategoryId, number> | null;
   onChange: (patch: Partial<Filters>) => void;
   onReset: () => void;
   canReset: boolean;
@@ -29,7 +30,8 @@ export function FilterPanel({ filters, languages, categoryCounts, onChange, onRe
           <option value="all">{t.filters.allCategories}</option>
           {CATEGORY_IDS.map((c) => (
             <option key={c} value={c}>
-              {t.categories[c]} ({categoryCounts.get(c) ?? 0})
+              {t.categories[c]}
+              {categoryCounts ? ` (${categoryCounts.get(c) ?? 0})` : ''}
             </option>
           ))}
         </select>

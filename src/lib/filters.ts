@@ -31,8 +31,13 @@ export interface Filters {
   sort: SortId;
 }
 
+/**
+ * Tab shown on the landing page (no hash). Links created before Popular became the default
+ * carried no `tab` when they meant "Last 7 days", so a hash with any other content but no `tab`
+ * still opens LEGACY_DEFAULT_TAB (see url-state.ts).
+ */
 export const DEFAULT_FILTERS: Filters = {
-  tab: 'week',
+  tab: 'popular',
   query: '',
   category: 'all',
   language: 'all',
@@ -41,6 +46,8 @@ export const DEFAULT_FILTERS: Filters = {
   dateRange: 0,
   sort: 'default',
 };
+
+export const LEGACY_DEFAULT_TAB: TabId = 'week';
 
 const ageMs = (iso: string, now: number) => now - new Date(iso).getTime();
 

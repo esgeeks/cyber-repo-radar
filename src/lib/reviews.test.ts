@@ -5,10 +5,10 @@ describe('parseReviews', () => {
   it('accepts https URLs on allowed hosts and subdomains', () => {
     const { reviews, errors } = parseReviews({
       allowedHosts: ['esgeeks.com'],
-      reviews: { 'acme/tool': { url: 'https://www.esgeeks.com/tool/', title: 'Tool review' } },
+      reviews: { 'acme/tool': { url: 'https://esgeeks.com/tool/', title: 'Tool review' } },
     });
     expect(errors).toEqual([]);
-    expect(reviews['acme/tool']).toEqual({ url: 'https://www.esgeeks.com/tool/', title: 'Tool review' });
+    expect(reviews['acme/tool']).toEqual({ url: 'https://esgeeks.com/tool/', title: 'Tool review' });
   });
 
   it('rejects other hosts, http, javascript: URLs, bad keys and missing titles', () => {

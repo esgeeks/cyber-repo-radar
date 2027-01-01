@@ -6,7 +6,8 @@ Radar web público para descubrir **repositorios recientes de GitHub sobre ciber
 - **Sitio estático**: React + TypeScript + Tailwind CSS. Sin backend, sin base de datos y sin login.
 - **Actualización automática** cada ~3 horas con GitHub Actions, y despliegue en GitHub Pages.
 - **Bilingüe con URLs propias**: inglés en `/` y español en `/es/`, cada una con su título, descripción y `hreflang`. Quien tiene el navegador en español entra directo a `/es/`.
-- **Carga rápida**: primero se descargan solo los últimos 7 días (`recent.json`, ~150 KB comprimido) y el dataset completo llega en segundo plano.
+- **Portada prerenderizada**: en cada build, `/` y `/es/` incluyen en el HTML el H1, la introducción, el aviso de seguridad y la primera página de "Populares" de esa misma sincronización (ya filtrada). El navegador reutiliza ese HTML sin volver a dibujarlo (*hydration*), así que no hay saltos. Si faltan los datos, el build falla en lugar de publicar una portada vacía.
+- **Carga rápida**: "Populares" es la pestaña por defecto y su primera página viene en el HTML (`popular.json`); los últimos 7 días (`recent.json`) y el dataset completo llegan en segundo plano. Los enlaces antiguos sin `tab` (por ejemplo `#/?cat=osint` o `#/repo/dueño/nombre`) siguen abriendo "Últimos 7 días", como antes.
 - **Traducción gratuita** de descripciones al español con la API integrada de Chrome (en el dispositivo, sin costo ni claves).
 - **Privacidad**: sin cookies propias. Las visitas se miden con Cloudflare Web Analytics, que no usa cookies. Los favoritos se guardan en `localStorage`.
 
@@ -78,6 +79,7 @@ public/data/
   demo.json           ← dataset ficticio (versionado)
   repos.json          ← dataset real completo (lo genera Actions; NO se versiona)
   recent.json         ← últimos 7 días, para la primera carga (lo genera Actions; NO se versiona)
+  popular.json        ← primera página de "Populares" (24 repos); el build prerenderiza la portada con ella (NO se versiona)
 .github/workflows/
   update-and-deploy.yml  ← cada 3 h: test → fetch → build → GitHub Pages (+ FTP opcional)
   ci.yml                 ← tests + build en PRs y ramas
@@ -130,10 +132,16 @@ Para probar rápido con solo las primeras búsquedas:
 MAX_QUERIES=3 npm run fetch-data
 ```
 
-Build de producción y vista previa:
+Build de producción y vista previa. El build prerenderiza la portada con `public/data/popular.json`, así que antes hay que ejecutar `npm run fetch-data`; sin esos datos falla a propósito:
 
 ```bash
 npm run build
+```
+
+Para compilar sin datos reales (como hace el CI en los pull requests), prerenderiza con el dataset ficticio. Ese build no debe publicarse:
+
+```bash
+PRERENDER_DEMO=1 npm run build
 ```
 
 ```bash
@@ -205,7 +213,7 @@ Se descartan forks, archivados, deshabilitados, repos sin descripción ni topics
 
 ### Filtros de riesgo
 
-El pipeline aplica estas reglas **antes de escribir** `repos.json` y `recent.json`, a los repos nuevos y a los ya guardados, en cada sincronización. Un repo oculto no aparece en ninguna pestaña, en el buscador, en las categorías ni en su ficha directa. Los códigos son neutros: dicen qué regla coincidió, no afirman que un repo sea malicioso.
+El pipeline aplica estas reglas **antes de escribir** `repos.json`, `recent.json` y `popular.json`, a los repos nuevos y a los ya guardados, en cada sincronización. Un repo oculto no aparece en ninguna pestaña, en el buscador, en las categorías ni en su ficha directa. Los códigos son neutros: dicen qué regla coincidió, no afirman que un repo sea malicioso.
 
 | Código | Efecto | Regla |
 |---|---|---|
@@ -291,7 +299,7 @@ Cuando publiques una reseña en tu blog, agrégala en `config/reviews.json`:
 
 ```json
 "reviews": {
-  "owner/repo": { "url": "https://www.esgeeks.com/tu-articulo/", "title": "Título del artículo" }
+  "owner/repo": { "url": "https://esgeeks.com/tu-articulo/", "title": "Título del artículo" }
 }
 ```
 

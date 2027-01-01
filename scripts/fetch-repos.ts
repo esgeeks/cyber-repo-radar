@@ -19,7 +19,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import queriesConfig from '../config/queries.json';
 import reviewsConfig from '../config/reviews.json';
-import { buildRepos, recentSubset, RECENT_DAYS, type HiddenEntry, type QueryResult } from '../src/lib/pipeline';
+import { buildRepos, popularSubset, recentSubset, RECENT_DAYS, summarize, type HiddenEntry, type QueryResult } from '../src/lib/pipeline';
 import { ownersToLookUp, type AccountCache } from '../src/lib/popular';
 import { applyExistenceAnswers, applyPopularGate, pickForExistenceCheck, type ExistenceAnswer, type ExistenceCache, type RepoIdentity } from '../src/lib/verify';
 import { resolveQueries, type QueriesConfig } from '../src/lib/queries';
@@ -183,6 +183,7 @@ async function main() {
       repoCount: repos.length,
       partial: failed > 0,
       notes,
+      summary: summarize(repos, now.toISOString()),
     },
     repos,
   };
@@ -193,6 +194,10 @@ async function main() {
   const recent = recentSubset(dataset, RECENT_DAYS);
   await writeFile(join(dirname(OUTPUT), 'recent.json'), JSON.stringify(recent));
   log(`✓ Wrote ${recent.repos.length} repos to recent.json`);
+  // First page of Popular (the landing view); the build also prerenders the landing HTML from it.
+  const popular = popularSubset(dataset);
+  await writeFile(join(dirname(OUTPUT), 'popular.json'), JSON.stringify(popular));
+  log(`✓ Wrote ${popular.repos.length} of ${popular.meta.subset?.kind === 'popular' ? popular.meta.subset.total : 0} Popular repos to popular.json`);
   log(
     `✓ Wrote ${repos.length} repos to ${OUTPUT} — fetched ${stats.itemsFetched}, unique ${stats.unique}, ` +
       `retained ${stats.retained}, rejected ${JSON.stringify(stats.rejected)}, places per tab ${JSON.stringify(stats.places)}`,

@@ -8,10 +8,11 @@ import { RepoDetail } from './components/RepoDetail';
 import { SkeletonGrid, StateMessage } from './components/StateMessage';
 import { SyncBadge, SyncWarnings } from './components/SyncStatus';
 import { Tabs } from './components/Tabs';
-import { useDataset } from './hooks/useDataset';
+import { useDataset, type DataSources } from './hooks/useDataset';
 import { useDebounced } from './hooks/useDebounced';
 import { useFavorites } from './hooks/useFavorites';
 import { useHashState } from './hooks/useHashState';
+import { useNow } from './hooks/useNow';
 import { useTranslationControl } from './hooks/useTranslation';
 import { interpolate, useI18n } from './i18n';
 import {
@@ -26,12 +27,18 @@ import {
   type TabId,
 } from './lib/filters';
 import { freshness } from './lib/format';
-import type { CategoryId, DatasetMeta, Repo } from './lib/types';
+import type { CategoryId, Repo } from './lib/types';
+import { setHydrating } from './lib/boot';
 import { buildHash, type HashState } from './lib/url-state';
 
 const PAGE_SIZE = 24;
 /** Tabs fully answerable with recent.json (repos created in the last 7 days). */
 const COVERED_BY_RECENT = new Set<TabId>(['new24h', 'week']);
+
+/** No search, filter or custom sort: the view popular.json answers (first page of Popular). */
+function isUnfiltered(f: Filters): boolean {
+  return !f.query.trim() && f.category === 'all' && f.language === 'all' && f.minStars === 0 && f.dateRange === 0 && f.sort === 'default';
+}
 const SLOT_TOP = import.meta.env.VITE_ADSENSE_SLOT_TOP;
 const SLOT_FEED = import.meta.env.VITE_ADSENSE_SLOT_FEED;
 
@@ -41,6 +48,9 @@ export default function App() {
   const { route, filters, demo } = state;
   const { state: data, retry } = useDataset(demo);
   const { favorites, toggle } = useFavorites();
+  const now = useNow();
+  // Children's effects (favorites) run first and still see the hydration flag.
+  useEffect(() => setHydrating(false), []);
 
   const hrefFor = useCallback((patch: Partial<HashState>) => buildHash({ ...state, ...patch }), [state]);
   const homeHref = hrefFor({ route: { name: 'home' } });
@@ -83,7 +93,7 @@ export default function App() {
         homeHref={homeHref}
         aboutHref={aboutHref}
         privacyHref={privacyHref}
-        right={dataset && !dataset.meta.demo ? <SyncBadge meta={dataset.meta} now={Date.now()} /> : null}
+        right={dataset && !dataset.meta.demo ? <SyncBadge meta={dataset.meta} now={now} /> : null}
       />
 
       <main id="main" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 focus:outline-none">
@@ -115,10 +125,7 @@ export default function App() {
           </StateMessage>
         ) : (
           <Radar
-            repos={data.data.repos}
-            generatedAt={data.data.meta.generatedAt}
-            meta={data.data.meta}
-            complete={data.complete}
+            sources={data.sources}
             fullError={data.fullError}
             onRetry={retry}
             filters={filters}
@@ -151,10 +158,7 @@ export default function App() {
 }
 
 interface RadarProps {
-  repos: Repo[];
-  generatedAt: string;
-  meta: DatasetMeta;
-  complete: boolean;
+  sources: DataSources;
   fullError?: string;
   onRetry: () => void;
   filters: Filters;
@@ -165,8 +169,12 @@ interface RadarProps {
   filterHref: (patch: { category?: CategoryId; query?: string }) => string;
 }
 
-function Radar({ repos, generatedAt, meta, complete, fullError, onRetry, filters, favorites, onToggleFavorite, onFilters, detailHref, filterHref }: RadarProps) {
+function Radar({ sources, fullError, onRetry, filters, favorites, onToggleFavorite, onFilters, detailHref, filterHref }: RadarProps) {
   const { t, locale } = useI18n();
+  const { full, recent, popular } = sources;
+  const meta = (full ?? recent ?? popular)!.meta;
+  const generatedAt = meta.generatedAt;
+  const clock = useNow();
   // Time windows are measured from the dataset generation time, so tabs stay consistent with the data.
   const now = useMemo(() => new Date(generatedAt).getTime(), [generatedAt]);
   const [query, setQuery] = useState(filters.query);
@@ -202,23 +210,49 @@ function Radar({ repos, generatedAt, meta, complete, fullError, onRetry, filters
 
   const effective = useMemo(() => ({ ...filters, query: debouncedQuery }), [filters, debouncedQuery]);
 
+  // Which loaded file answers the current view: the full dataset, or a small first-load file that
+  // holds the whole answer (recent.json for the 7-day windows, popular.json for unfiltered Popular).
+  const unfiltered = isUnfiltered(effective);
+  const popularTotal = popular?.meta.subset?.kind === 'popular' ? popular.meta.subset.total : 0;
+  const source = useMemo((): { repos: Repo[]; kind: 'full' | 'recent' | 'popular' } | null => {
+    if (full) return { repos: full.repos, kind: 'full' };
+    if (recent && COVERED_BY_RECENT.has(effective.tab)) return { repos: recent.repos, kind: 'recent' };
+    if (popular && effective.tab === 'popular' && unfiltered) return { repos: popular.repos, kind: 'popular' };
+    return null;
+  }, [full, recent, popular, effective.tab, unfiltered]);
+
   const results = useMemo(
-    () => sortRepos(applyFilters(repos, effective, now, favorites), effective.sort, effective.tab),
-    [repos, effective, now, favorites],
+    () => (source ? sortRepos(applyFilters(source.repos, effective, now, favorites), effective.sort, effective.tab) : []),
+    [source, effective, now, favorites],
   );
+  const total = source?.kind === 'popular' ? popularTotal : results.length;
 
   const tabCounts = useMemo(() => {
     const counts = {} as Record<TabId, number | null>;
-    for (const tab of TABS) counts[tab] = complete || COVERED_BY_RECENT.has(tab) ? applyFilters(repos, { ...effective, tab }, now, favorites).length : null;
+    for (const tab of TABS) {
+      if (full) counts[tab] = applyFilters(full.repos, { ...effective, tab }, now, favorites).length;
+      else if (recent && COVERED_BY_RECENT.has(tab)) counts[tab] = applyFilters(recent.repos, { ...effective, tab }, now, favorites).length;
+      else if (popular && tab === 'popular' && unfiltered) counts[tab] = popularTotal;
+      else counts[tab] = null;
+    }
     return counts;
-  }, [repos, effective, now, favorites]);
+  }, [full, recent, popular, popularTotal, unfiltered, effective, now, favorites]);
 
-  const languages = useMemo(() => languageOptions(repos), [repos]);
+  const baseRepos = full?.repos ?? source?.repos ?? recent?.repos ?? popular?.repos ?? [];
+  const languages = useMemo(() => languageOptions(baseRepos), [baseRepos]);
+  // Category counts only when the loaded file holds the whole tab (not the first page of Popular).
   const categoryCounts = useMemo(
-    () => countByCategory(repos.filter((r) => inTab(r, effective.tab, now, favorites))),
-    [repos, effective.tab, now, favorites],
+    () =>
+      source && source.kind !== 'popular'
+        ? countByCategory(source.repos.filter((r) => inTab(r, effective.tab, now, favorites)))
+        : null,
+    [source, effective.tab, now, favorites],
   );
-  const new24h = useMemo(() => repos.filter((r) => inTab(r, 'new24h', now)).length, [repos, now]);
+  const new24h = useMemo(
+    () => meta.summary?.new24h ?? (full ?? recent)?.repos.filter((r) => inTab(r, 'new24h', now)).length ?? 0,
+    [meta, full, recent, now],
+  );
+  const languageCount = meta.summary?.languages ?? languages.length;
 
   useEffect(() => setVisible(PAGE_SIZE), [effective]);
 
@@ -231,9 +265,11 @@ function Radar({ repos, generatedAt, meta, complete, fullError, onRetry, filters
 
   const activeFilterCount =
     Number(filters.category !== 'all') + Number(filters.language !== 'all') + Number(filters.minStars > 0) + Number(filters.dateRange > 0);
-  const stale = !meta.demo && freshness(generatedAt) !== 'fresh';
+  const stale = !meta.demo && freshness(generatedAt, clock) !== 'fresh';
   const shown = results.slice(0, visible);
-  const waitingForFull = !complete && !COVERED_BY_RECENT.has(filters.tab);
+  const waitingForFull = !source;
+  // "Show more" pressed on the first page of Popular before the full dataset arrived.
+  const moreLoading = source?.kind === 'popular' && visible > source.repos.length;
 
   return (
     <div className="space-y-6">
@@ -243,14 +279,15 @@ function Radar({ repos, generatedAt, meta, complete, fullError, onRetry, filters
             $ radar --scan github --topics security --window {filters.tab}
           </p>
           <h1 id="hero-title" className="mt-2 max-w-3xl text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-            {t.header.tagline}
+            {t.hero.title}
           </h1>
+          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted sm:text-[15px]">{t.hero.intro}</p>
         </div>
         <dl className="grid grid-cols-3 gap-2 sm:max-w-xl">
           {[
             { label: t.stats.new24h, value: new24h, accent: true },
             { label: t.stats.tracked, value: meta.repoCount },
-            { label: t.stats.languages, value: languages.length },
+            { label: t.stats.languages, value: languageCount },
           ].map((s) => (
             <div key={s.label} className="panel px-3 py-2.5">
               <dt className="truncate font-mono text-[10.5px] tracking-wider text-muted uppercase">{s.label}</dt>
@@ -260,7 +297,7 @@ function Radar({ repos, generatedAt, meta, complete, fullError, onRetry, filters
             </div>
           ))}
         </dl>
-        <SyncWarnings meta={meta} now={Date.now()} />
+        <SyncWarnings meta={meta} now={clock} />
       </section>
 
       <div className="relative">
@@ -328,9 +365,9 @@ function Radar({ repos, generatedAt, meta, complete, fullError, onRetry, filters
             <p className="font-mono text-xs text-faint">
               {waitingForFull
                 ? '…'
-                : results.length === 1
+                : total === 1
                   ? t.filters.oneResult
-                  : interpolate(t.filters.results, { count: results.length.toLocaleString(locale) })}
+                  : interpolate(t.filters.results, { count: total.toLocaleString(locale) })}
             </p>
           </div>
 
@@ -376,16 +413,22 @@ function Radar({ repos, generatedAt, meta, complete, fullError, onRetry, filters
                   </FeedItem>
                 ))}
               </div>
-              {visible < results.length && (
+              {visible < total || moreLoading ? (
                 <div className="mt-6 flex flex-col items-center gap-2">
-                  <button type="button" className="btn-primary px-6" onClick={() => setVisible((v) => v + PAGE_SIZE)}>
-                    {t.states.loadMore}
-                  </button>
+                  {moreLoading ? (
+                    <p className="font-mono text-xs text-muted" role="status">
+                      {t.states.loadingFull}
+                    </p>
+                  ) : (
+                    <button type="button" className="btn-primary px-6" onClick={() => setVisible((v) => v + PAGE_SIZE)}>
+                      {t.states.loadMore}
+                    </button>
+                  )}
                   <p className="font-mono text-[11px] text-faint">
-                    {interpolate(t.states.showing, { shown: shown.length, total: results.length })}
+                    {interpolate(t.states.showing, { shown: shown.length, total })}
                   </p>
                 </div>
-              )}
+              ) : null}
             </>
           )}
         </section>
@@ -419,11 +462,24 @@ function TranslateToggle() {
         ? interpolate(t.translate.preparing, { pct: Math.round(progress * 100) })
         : t.translate.enable;
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-3 rounded-md border border-line bg-panel/60 px-3 py-2">
-      <button type="button" className="btn-ghost" aria-pressed={status === 'on'} disabled={status === 'preparing'} onClick={toggle}>
+    <div className="mb-4 flex min-w-0 items-center gap-2 rounded-md border border-line bg-panel/60 px-2.5 py-1.5 text-xs">
+      <button
+        type="button"
+        className="shrink-0 rounded px-1.5 py-0.5 font-mono text-muted transition-colors hover:text-ink disabled:opacity-60 aria-pressed:text-accent"
+        aria-pressed={status === 'on'}
+        disabled={status === 'preparing'}
+        onClick={toggle}
+        title={t.translate.hint}
+      >
         <span aria-hidden="true">↻</span> {label}
       </button>
-      <span className="text-xs text-faint">{status === 'failed' ? t.translate.failed : t.translate.hint}</span>
+      {status === 'failed' ? (
+        <span className="min-w-0 truncate text-warn" role="status">
+          {t.translate.failed}
+        </span>
+      ) : (
+        <span className="hidden min-w-0 truncate text-faint sm:inline">{t.translate.hint}</span>
+      )}
     </div>
   );
 }

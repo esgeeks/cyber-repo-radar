@@ -22,4 +22,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      # Pull requests have no synced data: prerender the landing page from the fictional demo dataset
+      # (this build is only checked, never deployed; the deploy build fails without real data).
       - run: npm run build
+        env:
+          PRERENDER_DEMO: '1'
