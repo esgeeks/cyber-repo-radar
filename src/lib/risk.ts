@@ -85,7 +85,8 @@ interface CompiledContentRule {
 
 export interface RiskConfig {
   productWords: Set<string>;
-  brands: (BrandRule & { aliasTokens: string[][]; owners: Set<string> })[];
+  /** aliasKeys: each alias lowercased with spaces, hyphens and underscores removed ("nord vpn" → "nordvpn"). */
+  brands: (BrandRule & { aliasKeys: string[]; owners: Set<string> })[];
   content: CompiledContentRule[];
   allowRepos: Set<string>;
   allowOwners: Set<string>;
@@ -120,7 +121,7 @@ export function compileRiskConfig(
     productWords: new Set(brands.productWords.map((w) => w.toLowerCase())),
     brands: brands.brands.map((b) => ({
       ...b,
-      aliasTokens: b.aliases.map((a) => tokenize(a)),
+      aliasKeys: [...new Set(b.aliases.map(compactKey).filter(Boolean))],
       owners: new Set(b.officialOwners.map((o) => o.toLowerCase())),
     })),
     content: content.rules.map((r) => {
@@ -190,20 +191,42 @@ export function hasSuspiciousStarsForPopular(repo: Pick<RiskInput, 'stars' | 'fo
 
 // ---------- R2: unofficial brand ----------
 
-/** Removes every occurrence of `alias` (a token sequence) from `tokens`. Returns null when the alias is absent. */
-function stripAlias(tokens: string[], alias: string[]): string[] | null {
-  const out: string[] = [];
-  let found = false;
-  for (let i = 0; i < tokens.length; ) {
-    if (alias.length && alias.every((a, k) => tokens[i + k] === a)) {
-      found = true;
-      i += alias.length;
-    } else {
-      out.push(tokens[i]!);
-      i++;
+/**
+ * Brand matching is independent of letter case, spaces, hyphens and underscores, and only ever matches
+ * whole words: "NordVPN", "nord-vpn" and "Nord VPN" all match the alias "nordvpn", while "eset" never
+ * matches inside "reset" and "avg" never matches inside "average".
+ */
+export function compactKey(text: string): string {
+  return text.toLowerCase().replace(/[^a-z0-9]+/g, '');
+}
+
+/**
+ * Two word splits of a repository name: on separators only ("NordVPN-Mac" → nordvpn, mac) and also on
+ * case changes ("KasperskyStandard" → kaspersky, standard). Brand matching tries both.
+ */
+function nameWordSplits(name: string): string[][] {
+  const plain = name.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  return [plain, tokenize(name)];
+}
+
+/**
+ * Finds a run of consecutive words whose letters, joined, equal the alias key, and returns the other words.
+ * Returns null when no such run exists.
+ */
+function stripAliasKey(words: string[], key: string): string[] | null {
+  for (let i = 0; i < words.length; i++) {
+    let joined = '';
+    for (let j = i; j < words.length && joined.length < key.length; j++) {
+      joined += words[j];
+      if (joined === key) return [...words.slice(0, i), ...words.slice(j + 1)];
     }
   }
-  return found ? out : null;
+  return null;
+}
+
+/** Regex for an alias key inside free text, allowing spaces, hyphens or underscores between its letters, whole words only. */
+function aliasInTextPattern(key: string): string {
+  return `(?<![a-z0-9])${key.split('').map(escapeRe).join('[\\s_-]*')}(?![a-z0-9])`;
 }
 
 const PROMO_WORDS =
@@ -212,34 +235,36 @@ const PROMO_WORDS =
 /**
  * Returns the brand a repository presents itself as, when its owner is not the brand's official account.
  *  (a) its name is only the brand plus product words/numbers ("kaspersky-standard", "nsa-ghidra",
- *      "1password-individual-8", "gridinsoft-anti-malware-2026-windows"), or
+ *      "1Password-Mac-Pack-2027", "gridinsoft-anti-malware-2026-windows"), or
  *  (b) its name contains the brand and its description or topics advertise downloads, cracks, keys or licenses, or
  *  (c) its name is exactly the product and the description introduces itself as it ("Jmp Pro is …").
  * Integrations keep other words in the name ("bitwarden-backup", "ghidra-scripts") and are not matched.
  */
 export function unofficialBrand(repo: RiskInput, config: RiskConfig = DEFAULT_RISK_CONFIG): string | null {
   const owner = repo.owner.toLowerCase();
-  const nameTokens = tokenize(repo.name);
-  const description = (repo.description ?? '').toLowerCase().replace(/[-_]+/g, ' ');
-  const topics = repo.topics.map((t) => t.replace(/[-_]+/g, ' '));
+  const splits = nameWordSplits(repo.name);
+  const description = (repo.description ?? '').toLowerCase();
+  const topics = repo.topics.map((t) => t.toLowerCase());
 
   for (const brand of config.brands) {
     if (brand.owners.has(owner)) continue;
-    for (const alias of brand.aliasTokens) {
-      const rest = stripAlias(nameTokens, alias);
-      if (!rest) continue;
+    for (const key of brand.aliasKeys) {
+      for (const words of splits) {
+        const rest = stripAliasKey(words, key);
+        if (!rest) continue;
 
-      const onlyProductWords = rest.every((t) => config.productWords.has(t) || isNumberish(t));
-      if (onlyProductWords && rest.length > 0) return brand.brand;
+        const onlyProductWords = rest.every((t) => config.productWords.has(t) || isNumberish(t));
+        if (onlyProductWords && rest.length > 0) return brand.brand;
 
-      const aliasText = escapeRe(alias.join(' '));
-      if (rest.length === 0) {
-        const selfIntro = new RegExp(`^\\W*${aliasText}\\b|\\b${aliasText} (is|for windows|for mac|for pc)\\b`);
-        if (selfIntro.test(description)) return brand.brand;
+        const alias = aliasInTextPattern(key);
+        if (rest.length === 0) {
+          const selfIntro = new RegExp(`^\\W*${alias}|${alias}[\\s_-]+(is|for windows|for mac|for pc)\\b`);
+          if (selfIntro.test(description)) return brand.brand;
+        }
+
+        const promo = new RegExp(`${alias}.{0,60}\\b${PROMO_WORDS}\\b|\\b${PROMO_WORDS}\\b.{0,60}${alias}`);
+        if (promo.test(description) || topics.some((t) => promo.test(t.replace(/[-_]+/g, ' ')))) return brand.brand;
       }
-
-      const promo = new RegExp(`\\b${aliasText}\\b.{0,60}\\b${PROMO_WORDS}\\b|\\b${PROMO_WORDS}\\b.{0,60}\\b${aliasText}\\b`);
-      if (promo.test(description) || topics.some((t) => promo.test(t))) return brand.brand;
     }
   }
   return null;

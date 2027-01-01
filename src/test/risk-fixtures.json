@@ -562,6 +562,118 @@
    ],
    "stars": 144,
    "forks": 13
+  },
+  {
+   "fullName": "pitpelicanhearth/spyshelter-2026-windows",
+   "description": "SpyShelter 15.4.0.1028 (Nov 2026): anti-spyware and HIPS for Windows 10/11 x64. Controls which apps can run, warns on camera and mic access, quarantines files. 14-day trial.",
+   "topics": [
+    "anti-keylogger",
+    "anti-spyware",
+    "application-control",
+    "camera-protection",
+    "hips",
+    "malware-protection",
+    "microphone-protection",
+    "privacy",
+    "process-monitor",
+    "quarantine",
+    "security",
+    "security-tools",
+    "spyshelter",
+    "spyshelter-2026",
+    "system-security",
+    "trial",
+    "windows",
+    "windows-10",
+    "windows-11",
+    "windows-security"
+   ],
+   "stars": 0,
+   "forks": 0
+  },
+  {
+   "fullName": "NordVPN-Mac-2027/NordVPN-Mac-Presets-2027",
+   "description": "NordVPN Mac Presets 2027 - premium security software for macOS. Setup guide included.",
+   "topics": [
+    "2027",
+    "mac",
+    "macos",
+    "macos-app",
+    "premium",
+    "security"
+   ],
+   "stars": 0,
+   "forks": 0
+  },
+  {
+   "fullName": "NordVPN-Mac-2027/NordVPN-Mac-Pack-2027",
+   "description": "NordVPN Mac Pack 2027 - premium security software for macOS. Setup guide included.",
+   "topics": [
+    "2027",
+    "mac",
+    "macos",
+    "macos-app",
+    "premium",
+    "security"
+   ],
+   "stars": 0,
+   "forks": 0
+  },
+  {
+   "fullName": "1Password-Mac-2027/1Password-Mac-Presets-2027",
+   "description": "1Password Mac Presets 2027 - premium security software for macOS. Setup guide included.",
+   "topics": [
+    "2027",
+    "mac",
+    "macos",
+    "macos-app",
+    "premium",
+    "security"
+   ],
+   "stars": 0,
+   "forks": 0
+  },
+  {
+   "fullName": "1Password-Mac-2027/1Password-Mac-Pack-2027",
+   "description": "1Password Mac Pack 2027 - premium security software for macOS. Setup guide included.",
+   "topics": [
+    "2027",
+    "mac",
+    "macos",
+    "macos-app",
+    "premium",
+    "security"
+   ],
+   "stars": 0,
+   "forks": 0
+  },
+  {
+   "fullName": "mueedmak/splunk-cicids2017-investigation",
+   "description": "Splunk investigation of 2.8 million CIC-IDS2017 network flows: dashboard, 13 searches, a port scan and FTP/SSH password guessing.",
+   "topics": [
+    "cicids2017",
+    "cybersecurity",
+    "network-security",
+    "siem",
+    "soc",
+    "spl",
+    "splunk",
+    "threat-hunting"
+   ],
+   "stars": 0,
+   "forks": 0
+  },
+  {
+   "fullName": "thenumiyuthara-netizen/Wireshark-Network-Traffic-Analysis",
+   "description": "Packet analysis of ICMP, DNS, TCP and TLS traffic using Wireshark on Kali Linux",
+   "topics": [
+    "cybersecurity",
+    "kali-linux",
+    "network-analysis",
+    "wireshark"
+   ],
+   "stars": 0,
+   "forks": 0
   }
  ]
 }

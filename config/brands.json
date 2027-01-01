@@ -1,5 +1,5 @@
 {
-  "$comment": "Brand impersonation rules. A repository is hidden when it presents itself AS one of these products (its name is only the brand plus product words such as pro, premium, 2026, windows, download, crack) or when its name, description or topics advertise the brand together with download/crack/key/license terms, and its owner is not in officialOwners (case-insensitive). Tools that merely integrate with a brand keep other words in the name (e.g. bitwarden-backup, splunk-detection-rules, ghidra-scripts) and stay visible. aliases are lowercase; separate words with spaces (hyphens, underscores and camelCase in repo names are normalized to spaces).",
+  "$comment": "Brand impersonation rules. A repository is hidden when it presents itself AS one of these products (its name is only the brand plus product words such as pro, premium, 2026, windows, download, crack) or when its name, description or topics advertise the brand together with download/crack/key/license terms, and its owner is not in officialOwners (case-insensitive). Tools that merely integrate with a brand keep other words in the name (e.g. bitwarden-backup, splunk-detection-rules, ghidra-scripts) and stay visible. Matching ignores letter case, spaces, hyphens and underscores (\"NordVPN\", \"nord-vpn\" and \"Nord VPN\" are the same) and only matches whole words (\"eset\" never matches inside \"reset\").",
   "productWords": [
     "pro",
     "professional",
@@ -123,7 +123,9 @@
     "secure",
     "standalone",
     "agent",
-    "forwarder"
+    "forwarder",
+    "presets",
+    "pack"
   ],
   "brands": [
     {
@@ -699,6 +701,14 @@
       "officialOwners": [
         "HexRaysSA"
       ]
+    },
+    {
+      "brand": "SpyShelter",
+      "aliases": [
+        "spyshelter",
+        "spy shelter"
+      ],
+      "officialOwners": []
     }
   ]
 }

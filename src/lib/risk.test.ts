@@ -172,6 +172,63 @@ describe('false positives found on production data stay visible', () => {
   });
 });
 
+describe('brand matching ignores case, spaces and hyphens, and only matches whole words', () => {
+  it.each([
+    ['pitpelicanhearth/spyshelter-2026-windows', 'SpyShelter'],
+    ['NordVPN-Mac-2027/NordVPN-Mac-Presets-2027', 'NordVPN'],
+    ['NordVPN-Mac-2027/NordVPN-Mac-Pack-2027', 'NordVPN'],
+    ['1Password-Mac-2027/1Password-Mac-Presets-2027', '1Password'],
+    ['1Password-Mac-2027/1Password-Mac-Pack-2027', '1Password'],
+  ])('hides %s (real metadata) as %s', (name, brand) => {
+    expect(assessRisk(fx(name))).toEqual({ code: 'R2-marca-no-oficial', detail: `marca: ${brand}` });
+  });
+
+  it.each([
+    ['x/KASPERSKY-Standard', 'Kaspersky'],
+    ['x/KasperskyStandard-2026', 'Kaspersky'],
+    ['x/Bit-Defender-Premium', 'Bitdefender'],
+    ['x/nord_vpn_premium', 'NordVPN'],
+    ['x/Nord-VPN-Mac', 'NordVPN'],
+    ['x/ExpressVPN-Pro-Mac', 'ExpressVPN'],
+    ['x/MalwareBytes-Premium-5', 'Malwarebytes'],
+    ['x/ESET-NOD32-Antivirus', 'ESET'],
+    ['x/EsetNod32-Pro', 'ESET'],
+    ['x/AVG-Ultimate', 'AVG'],
+    ['x/IDM-Full-Version', 'Internet Download Manager'],
+    ['x/BurpSuite-Pro-2026', 'Burp Suite'],
+  ])('hides the case/spacing variant %s as %s', (name, brand) => {
+    expect(assessRisk(mk(name, null, ['software'], 0, 0))?.detail).toBe(`marca: ${brand}`);
+  });
+
+  it('matches the brand in the description and topics regardless of case and spaces', () => {
+    const repo = mk('x/nord-vpn', 'NORD VPN premium license key for Windows', [], 0, 0);
+    expect(assessRisk(repo)?.code).toBe('R2-marca-no-oficial');
+    const viaTopic = mk('x/nordvpn-helper', 'A helper', ['nordvpn-download'], 0, 0);
+    expect(assessRisk(viaTopic)?.code).toBe('R2-marca-no-oficial');
+  });
+
+  it.each([
+    'x/password-reset-pro', // "eset" inside "reset"
+    'x/average-calculator-pro', // "avg" inside "average"
+    'x/idmapper-pro', // "idm" inside "idmapper"
+    'x/presetsmith-pack', // "eset" inside "presetsmith"
+  ])('does not match a short alias inside another word: %s', (name) => {
+    expect(assessRisk(mk(name, 'Utility', ['tools'], 0, 0))).toBeNull();
+  });
+
+  it.each([
+    'mueedmak/splunk-cicids2017-investigation',
+    'thenumiyuthara-netizen/Wireshark-Network-Traffic-Analysis',
+  ])('keeps the legitimate tool %s visible', (name) => {
+    expect(assessRisk(fx(name))).toBeNull();
+  });
+
+  it('keeps bitwarden-backup visible in any case', () => {
+    expect(assessRisk(mk('someuser/Bitwarden-Backup', 'Back up your BitWarden vault', ['bitwarden'], 10, 2))).toBeNull();
+    expect(assessRisk(mk('someuser/bitwarden_backup', 'Back up your vault', [], 10, 2))).toBeNull();
+  });
+});
+
 describe('reason codes', () => {
   it('are neutral and never claim a repository is malware', () => {
     const codes = [
