@@ -1,6 +1,7 @@
 import { classify, detectFlags, type CategoryRules, DEFAULT_RULES } from './classify';
 import { normalizeRepo, type NormalizedRepo } from './normalize';
 import { DEFAULT_BLOCKLIST, rejectReason, type CompiledBlocklist, type RejectReason } from './quality';
+import { assessRisk, DEFAULT_RISK_CONFIG, type HideCode, type PopularExclusionCode, type RiskConfig } from './risk';
 import type { CategoryId, Dataset, GitHubRepoItem, Repo, Review } from './types';
 
 export interface QueryResult {
@@ -20,6 +21,20 @@ export interface BuildOptions {
   retainHours?: number;
   /** Hard cap on the number of repos written (keeps the JSON small). */
   maxRepos?: number;
+  risk?: RiskConfig;
+}
+
+/** One line of the private log of repositories kept out of the published data or out of Popular. */
+export interface HiddenEntry {
+  id: number;
+  fullName: string;
+  code: HideCode | PopularExclusionCode;
+  detail: string;
+  stars: number;
+  forks: number;
+  createdAt: string;
+  /** "new" = returned by this sync; "stored" = kept from a previous sync. */
+  source: 'new' | 'stored';
 }
 
 export interface BuildStats {
@@ -28,6 +43,8 @@ export interface BuildStats {
   rejected: Partial<Record<RejectReason | 'irrelevant' | 'invalid', number>>;
   retained: number;
   kept: number;
+  /** Repositories removed by the risk rules, by code. */
+  hidden: Partial<Record<HideCode, number>>;
 }
 
 interface Candidate {
@@ -41,13 +58,28 @@ interface Candidate {
  * (firstSeen) from the previous dataset and returns the final list of repos.
  * Pure function: no network or file access, so it is fully unit-testable.
  */
-export function buildRepos(results: QueryResult[], opts: BuildOptions): { repos: Repo[]; stats: BuildStats } {
+export interface BuildResult {
+  repos: Repo[];
+  stats: BuildStats;
+  /** Repositories removed by the risk rules (for the private log). */
+  hidden: HiddenEntry[];
+  /** Ids of repositories kept from the previous dataset that this sync did not return (to verify they still exist). */
+  storedIds: number[];
+}
+
+export function buildRepos(results: QueryResult[], opts: BuildOptions): BuildResult {
   const nowIso = opts.now.toISOString();
   const rules = opts.rules ?? DEFAULT_RULES;
   const blocklist = opts.blocklist ?? DEFAULT_BLOCKLIST;
   const retainMs = (opts.retainHours ?? 72) * 3_600_000;
   const maxRepos = opts.maxRepos ?? 3500;
-  const stats: BuildStats = { itemsFetched: 0, unique: 0, rejected: {}, retained: 0, kept: 0 };
+  const risk = opts.risk ?? DEFAULT_RISK_CONFIG;
+  const stats: BuildStats = { itemsFetched: 0, unique: 0, rejected: {}, retained: 0, kept: 0, hidden: {} };
+  const hidden: HiddenEntry[] = [];
+  const hide = (repo: Repo | NormalizedRepo, code: HideCode, detail: string, source: HiddenEntry['source']) => {
+    stats.hidden[code] = (stats.hidden[code] ?? 0) + 1;
+    hidden.push({ id: repo.id, fullName: repo.fullName, code, detail, stars: repo.stars, forks: repo.forks, createdAt: repo.createdAt, source });
+  };
   const reject = (reason: keyof BuildStats['rejected']) => {
     stats.rejected[reason] = (stats.rejected[reason] ?? 0) + 1;
   };
@@ -75,6 +107,7 @@ export function buildRepos(results: QueryResult[], opts: BuildOptions): { repos:
   stats.unique = candidates.size;
 
   const previousById = new Map((opts.previous ?? []).map((r) => [r.id, r]));
+  const storedIds = new Set<number>();
   const reviews = new Map(Object.entries(opts.reviews ?? {}).map(([k, v]) => [k.toLowerCase(), v]));
   const out = new Map<number, Repo>();
 
@@ -88,6 +121,11 @@ export function buildRepos(results: QueryResult[], opts: BuildOptions): { repos:
     const categories = classify(repo, rules, { hinted, trusted });
     if (categories.length === 0) {
       reject('irrelevant');
+      continue;
+    }
+    const verdict = assessRisk(repo, risk);
+    if (verdict) {
+      hide(repo, verdict.code, verdict.detail, 'new');
       continue;
     }
     const prev = previousById.get(repo.id);
@@ -124,10 +162,18 @@ export function buildRepos(results: QueryResult[], opts: BuildOptions): { repos:
     const owner = prev.owner.toLowerCase();
     if (blocklist.owners.has(owner) || blocklist.repos.has(prev.fullName.toLowerCase())) continue;
     if (blocklist.patterns.some((re) => re.test(`${prev.name} ${prev.description ?? ''}`))) continue;
+    // Stored repositories are re-evaluated with the current rules on every sync.
+    const verdict = assessRisk(prev, risk);
+    if (verdict) {
+      hide(prev, verdict.code, verdict.detail, 'stored');
+      continue;
+    }
     const review = reviews.get(prev.fullName.toLowerCase());
-    const { review: _old, ...rest } = prev;
+    const { review: _old, popularEligible: _pe, ...rest } = prev;
     void _old;
+    void _pe;
     out.set(prev.id, { ...rest, ...(review ? { review } : {}) });
+    storedIds.add(prev.id);
     stats.retained++;
   }
 
@@ -144,7 +190,8 @@ export function buildRepos(results: QueryResult[], opts: BuildOptions): { repos:
     .slice(0, maxRepos)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id - b.id);
   stats.kept = repos.length;
-  return { repos, stats };
+  const keptIds = new Set(repos.map((r) => r.id));
+  return { repos, stats, hidden, storedIds: [...storedIds].filter((id) => keptIds.has(id)) };
 }
 
 export const RECENT_DAYS = 7;

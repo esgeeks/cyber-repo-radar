@@ -32,6 +32,8 @@ export class GitHubError extends Error {
     message: string,
     readonly status: number | null,
     readonly retryable: boolean,
+    /** 403 "access blocked": GitHub confirms the repository is unavailable. */
+    readonly blocked = false,
   ) {
     super(message);
     this.name = 'GitHubError';
@@ -92,6 +94,12 @@ export function createClient(opts: ClientOptions = {}) {
       const body = await res.text().catch(() => '');
       const short = body.slice(0, 200).replace(/\s+/g, ' ');
 
+      // GitHub answers 403 "Repository access blocked" for repositories taken down for ToS violations:
+      // that is a definitive answer, not a rate limit, so it must not be retried.
+      if (res.status === 403 && rateLimitWait(res) === null && /access blocked|has been disabled|is disabled/i.test(body)) {
+        throw new GitHubError(`Blocked (403): ${short}`, 403, false, true);
+      }
+
       if (res.status === 403 || res.status === 429) {
         if (attempt >= maxRetries) throw new GitHubError(`Rate limited (${res.status}): ${short}`, res.status, true);
         const known = rateLimitWait(res);
@@ -126,5 +134,34 @@ export function createClient(opts: ClientOptions = {}) {
     return data;
   }
 
-  return { searchRepositories };
+  /**
+   * GET a single resource (a repository or a user). Distinguishes a confirmed "does not exist"
+   * from a temporary failure, so a flaky API never removes valid data.
+   */
+  async function lookup<T>(path: string): Promise<LookupResult<T>> {
+    try {
+      const data = (await request(`https://api.github.com/${path}`)) as T;
+      return { status: 'found', data };
+    } catch (err) {
+      return classifyLookupError(err);
+    }
+  }
+
+  return { searchRepositories, lookup };
+}
+
+export type LookupResult<T> =
+  | { status: 'found'; data: T }
+  /** Confirmed by GitHub: 404 Not Found, 410 Gone, 451 Unavailable For Legal Reasons or 403 access blocked. */
+  | { status: 'missing'; httpStatus: number }
+  /** Rate limit, server error, network error or anything unexpected: the answer is unknown, keep the data. */
+  | { status: 'unknown'; reason: string };
+
+export function classifyLookupError(err: unknown): Exclude<LookupResult<never>, { status: 'found' }> {
+  if (err instanceof GitHubError) {
+    if (err.status === 404 || err.status === 410 || err.status === 451) return { status: 'missing', httpStatus: err.status };
+    if (err.status === 403 && err.blocked) return { status: 'missing', httpStatus: 403 };
+    return { status: 'unknown', reason: err.message.slice(0, 120) };
+  }
+  return { status: 'unknown', reason: (err as Error)?.message?.slice(0, 120) ?? 'unknown error' };
 }

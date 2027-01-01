@@ -105,3 +105,33 @@ describe('recentSubset', () => {
     expect(sub.meta.repoCount).toBe(2);
   });
 });
+
+describe('risk rules in the pipeline (point 5 of the plan: before publishing)', () => {
+  it('removes risky new repositories and lists them in the private log', () => {
+    const fake = makeItem({ id: 501, full_name: 'someone/kaspersky-standard', description: 'Kaspersky Standard for Windows', topics: ['antivirus', 'cybersecurity'] });
+    const starred = makeItem({ id: 502, full_name: 'someone/scanner', stargazers_count: 150, forks_count: 0 });
+    const fine = makeItem({ id: 503, full_name: 'someone/recon', stargazers_count: 150, forks_count: 3 });
+    const { repos, hidden, stats } = buildRepos([result([fake, starred, fine])], { now: NOW });
+    expect(repos.map((r) => r.id)).toEqual([503]);
+    expect(hidden.map((h) => [h.id, h.code, h.source])).toEqual([
+      [501, 'R2-marca-no-oficial', 'new'],
+      [502, 'R1-estrellas-sin-forks', 'new'],
+    ]);
+    expect(stats.hidden).toEqual({ 'R2-marca-no-oficial': 1, 'R1-estrellas-sin-forks': 1 });
+  });
+
+  it('re-evaluates stored repositories on every sync', () => {
+    const stored = makeRepo({ id: 601, owner: 'dedimendoza', name: 'nsa-ghidra', description: 'Nsa Ghidra is a reverse engineering suite', lastSeen: '2026-12-31T12:00:00.000Z' });
+    const storedOk = makeRepo({ id: 602, lastSeen: '2026-12-31T12:00:00.000Z' });
+    const { repos, hidden, storedIds } = buildRepos([], { now: NOW, previous: [stored, storedOk] });
+    expect(repos.map((r) => r.id)).toEqual([602]);
+    expect(hidden).toMatchObject([{ id: 601, code: 'R2-marca-no-oficial', source: 'stored' }]);
+    expect(storedIds).toEqual([602]);
+  });
+
+  it('drops the previous popularEligible flag so it is decided again', () => {
+    const stored = makeRepo({ id: 603, lastSeen: '2026-12-31T12:00:00.000Z', popularEligible: true });
+    const { repos } = buildRepos([], { now: NOW, previous: [stored] });
+    expect(repos[0]!.popularEligible).toBeUndefined();
+  });
+});

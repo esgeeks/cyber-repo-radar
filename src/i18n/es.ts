@@ -156,7 +156,7 @@ const es: Messages = {
   privacy: {
     title: 'Política de privacidad',
     paragraphs: [
-      'Este sitio no usa cuentas, no instala cookies propias y no usa analítica.',
+      'Este sitio no usa cuentas y no instala cookies propias.',
       'Tus favoritos y tu preferencia de idioma se guardan solo en tu navegador (localStorage). Nunca salen de tu dispositivo; puedes borrarlos limpiando los datos del navegador.',
       'El sitio es una web estática alojada en GitHub Pages. GitHub puede procesar datos técnicos como tu dirección IP para servir las páginas, según la Declaración de Privacidad de GitHub.',
       'Si en el futuro se activa publicidad (por ejemplo Google AdSense), Google y sus socios podrían usar cookies para mostrar y medir anuncios. Esta política se actualizará y, cuando la ley lo exija, se te pedirá consentimiento antes.',
@@ -164,7 +164,7 @@ const es: Messages = {
     ],
     analytics:
       'Usamos Cloudflare Web Analytics para contar visitas. No usa cookies ni huellas digitales y no te rastrea entre sitios; solo recoge datos agregados como páginas vistas, país y tipo de navegador.',
-    updated: 'Última actualización: noviembre de 2026',
+    updated: 'Última actualización: enero de 2027',
   },
   categories: {
     cybersecurity: 'Ciberseguridad',
