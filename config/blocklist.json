@@ -2,7 +2,8 @@
   "$comment": "Quality filters. owners/repos are matched case-insensitively. descriptionPatterns are JavaScript regular expressions (case-insensitive) tested against name + description. Add entries here to hide spam or malicious repositories. `reasons` (optional) records why a repo or owner was blocked; it goes to the private hidden-repositories log (code M1-bloqueo-manual), never to the website.",
   "owners": [
     "CrimsonCheetah",
-    "memoryswordsmanlaud"
+    "memoryswordsmanlaud",
+    "Rayflaintensify"
   ],
   "repos": [
     "7shdcd77cb-ship-it/awesome-free-ai-apis",
@@ -57,6 +58,7 @@
     "memoryswordsmanlaud": "cuenta de la red coordinada (creada el 2026-08-15 a las 05:32 UTC); watson-username-footprint-finder envía a descargar el programa de Windows desde watsonfind.icu",
     "memoryswordsmanlaud/fieldkit-awesome-osint-list": "red coordinada: 15 repos creados el 2026-11-13 por cuentas creadas el 2026-08-15 en unos 5 minutos; todos enlazan a descargas en awesomeosint.tools (retirado por el patrón, no se afirma que sea malware)",
     "MetalSailorBridge57/whorl-osint-wallet-investigation": "red coordinada: 15 repos creados el 2026-11-13 por cuentas creadas el 2026-08-15 en unos 5 minutos; todos enlazan a descargas en awesomeosint.tools (retirado por el patrón, no se afirma que sea malware)",
+    "Rayflaintensify": "publica una página de descarga con el nombre de PyRIT (proyecto de Microsoft) y envía a software-expert.cv, el mismo sitio que usa CrimsonCheetah; ambas cuentas se crearon el 2026-09-27 con unos 10 minutos de diferencia",
     "rivetternregard/acid-test-osint-scam-checker": "red coordinada: 15 repos creados el 2026-11-13 por cuentas creadas el 2026-08-15 en unos 5 minutos; todos enlazan a descargas en awesomeosint.tools (retirado por el patrón, no se afirma que sea malware)",
     "shegongkuAPI/sgk-api-docs": "datos personales filtrados: ofrece consultar documentos de identidad, teléfonos, direcciones y datos médicos filtrados de terceros",
     "SouthBowyerTug/gazette-osint-company-registries": "red coordinada: 15 repos creados el 2026-11-13 por cuentas creadas el 2026-08-15 en unos 5 minutos; todos enlazan a descargas en awesomeosint.tools (retirado por el patrón, no se afirma que sea malware)",
