@@ -1,6 +1,6 @@
 import { classify, detectFlags, type CategoryRules, DEFAULT_RULES } from './classify';
 import { normalizeRepo, type NormalizedRepo } from './normalize';
-import { DEFAULT_BLOCKLIST, rejectReason, type CompiledBlocklist, type RejectReason } from './quality';
+import { blockReason, DEFAULT_BLOCKLIST, rejectReason, type CompiledBlocklist, type RejectReason } from './quality';
 import { DEFAULT_CAP, DEFAULT_QUOTAS, selectWithQuotas, type Quotas } from './capacity';
 import { assessRisk, DEFAULT_RISK_CONFIG, type HideCode, type PopularExclusionCode, type RiskConfig } from './risk';
 import { inTab, languageOptions, sortRepos } from './filters';
@@ -29,6 +29,12 @@ export interface BuildOptions {
 }
 
 /** One line of the private log of repositories kept out of the published data or out of Popular. */
+/** Data used by the coordinated-network rule; kept in a private cache, never published. */
+export interface RepoSignals {
+  homepage: string | null;
+  ownerId: number | null;
+}
+
 export interface HiddenEntry {
   id: number;
   fullName: string;
@@ -72,6 +78,8 @@ export interface BuildResult {
   stats: BuildStats;
   /** Repositories removed by the risk rules (for the private log). */
   hidden: HiddenEntry[];
+  /** Homepage and owner id of the repos returned by this sync (pipeline only). */
+  signals: Map<number, RepoSignals>;
   /** Ids of repositories kept from the previous dataset that this sync did not return (to verify they still exist). */
   storedIds: number[];
 }
@@ -119,14 +127,18 @@ export function buildRepos(results: QueryResult[], opts: BuildOptions): BuildRes
   const storedIds = new Set<number>();
   const reviews = new Map(Object.entries(opts.reviews ?? {}).map(([k, v]) => [k.toLowerCase(), v]));
   const out = new Map<number, Repo>();
+  /** Pipeline-only signals of the repos returned by this sync (never published). */
+  const signals = new Map<number, RepoSignals>();
 
   // 2. Filter, classify and merge history.
   for (const { repo, hinted, trusted } of candidates.values()) {
     const reason = rejectReason(repo, blocklist);
     if (reason) {
       reject(reason);
+      if (reason === 'blocked-repo' || reason === 'blocked-owner') hide(repo, 'M1-bloqueo-manual', blockReason(repo.fullName, blocklist), 'new');
       continue;
     }
+    signals.set(repo.id, { homepage: repo.homepage, ownerId: repo.ownerId });
     const categories = classify(repo, rules, { hinted, trusted });
     if (categories.length === 0) {
       reject('irrelevant');
@@ -166,10 +178,14 @@ export function buildRepos(results: QueryResult[], opts: BuildOptions): BuildRes
   // 3. Retain recently-seen repos that this run did not return (search results fluctuate),
   //    unless they are now blocked. Their metrics are labelled with lastSeen in the UI.
   for (const prev of previousById.values()) {
-    if (out.has(prev.id)) continue;
+    // Returned by this sync (kept, rejected or hidden above): not a stored repository.
+    if (out.has(prev.id) || candidates.has(prev.id)) continue;
     if (opts.now.getTime() - new Date(prev.lastSeen).getTime() > retainMs) continue;
     const owner = prev.owner.toLowerCase();
-    if (blocklist.owners.has(owner) || blocklist.repos.has(prev.fullName.toLowerCase())) continue;
+    if (blocklist.owners.has(owner) || blocklist.repos.has(prev.fullName.toLowerCase())) {
+      hide(prev, 'M1-bloqueo-manual', blockReason(prev.fullName, blocklist), 'stored');
+      continue;
+    }
     if (blocklist.patterns.some((re) => re.test(`${prev.name} ${prev.description ?? ''}`))) continue;
     // Stored repositories are re-evaluated with the current rules on every sync.
     const verdict = assessRisk(prev, risk);
@@ -193,7 +209,7 @@ export function buildRepos(results: QueryResult[], opts: BuildOptions): BuildRes
   stats.places = selection.used;
   stats.kept = repos.length;
   const keptIds = new Set(repos.map((r) => r.id));
-  return { repos, stats, hidden, storedIds: [...storedIds].filter((id) => keptIds.has(id)) };
+  return { repos, stats, hidden, storedIds: [...storedIds].filter((id) => keptIds.has(id)), signals };
 }
 
 export const RECENT_DAYS = 7;
@@ -207,18 +223,21 @@ export function summarize(repos: readonly Repo[], generatedAt: string): DatasetS
 }
 
 /** The Popular tab exactly as the app sorts it, after every filter of the pipeline. */
-export function popularRepos(dataset: Dataset): Repo[] {
+export function popularRepos(dataset: Dataset, category?: CategoryId): Repo[] {
   const now = new Date(dataset.meta.generatedAt).getTime();
-  return sortRepos(dataset.repos.filter((r) => inTab(r, 'popular', now)), 'default', 'popular');
+  const repos = dataset.repos.filter((r) => inTab(r, 'popular', now) && (!category || r.categories.includes(category)));
+  return sortRepos(repos, 'default', 'popular');
 }
 
 /**
  * First page of the Popular tab (popular.json). It is the landing view, so the first load never
  * shows an incomplete list, and the build prerenders the landing HTML from it.
  */
-export function popularSubset(dataset: Dataset, size: number = FIRST_PAGE_SIZE): Dataset {
-  const all = popularRepos(dataset);
-  return { meta: { ...dataset.meta, subset: { kind: 'popular', total: all.length } }, repos: all.slice(0, size) };
+export function popularSubset(dataset: Dataset, size: number = FIRST_PAGE_SIZE, category?: CategoryId): Dataset {
+  // Computed from the whole category inside Popular, not from the landing page's first page.
+  const all = popularRepos(dataset, category);
+  const subset = category ? { kind: 'popular' as const, total: all.length, category } : { kind: 'popular' as const, total: all.length };
+  return { meta: { ...dataset.meta, subset }, repos: all.slice(0, size) };
 }
 
 /** Repos created in the last `days` days, for the fast first load (recent.json). */

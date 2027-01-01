@@ -20,7 +20,11 @@ export type HideCode =
   | 'R5-jailbreak-ia'
   | 'R6-herramienta-ofensiva-lista'
   | 'R7-kit-phishing'
-  | 'R8-repositorio-no-disponible';
+  | 'R8-repositorio-no-disponible'
+  | 'R9-red-coordinada'
+  | 'R10-datos-personales-filtrados'
+  | 'R11-plantilla-descarga'
+  | 'M1-bloqueo-manual';
 
 /** Codes for repositories that stay visible but are kept out of the Popular tab. */
 export type PopularExclusionCode = 'P1-estrellas-sin-forks-50-99' | 'P2-cuenta-menor-90-dias' | 'P3-cuenta-no-verificada';
@@ -108,6 +112,7 @@ const HIDE_CODES = new Set<string>([
   'R6-herramienta-ofensiva-lista',
   'R7-kit-phishing',
   'R8-repositorio-no-disponible',
+  'R10-datos-personales-filtrados',
 ]);
 
 export function compileRiskConfig(

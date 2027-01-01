@@ -7,6 +7,7 @@ Radar web público para descubrir **repositorios recientes de GitHub sobre ciber
 - **Actualización automática** cada ~3 horas con GitHub Actions, y despliegue en GitHub Pages.
 - **Bilingüe con URLs propias**: inglés en `/` y español en `/es/`, cada una con su título, descripción y `hreflang`. Quien tiene el navegador en español entra directo a `/es/`.
 - **Portada prerenderizada**: en cada build, `/` y `/es/` incluyen en el HTML el H1, la introducción, el aviso de seguridad y la primera página de "Populares" de esa misma sincronización (ya filtrada). El navegador reutiliza ese HTML sin volver a dibujarlo (*hydration*), así que no hay saltos. Si faltan los datos, el build falla en lugar de publicar una portada vacía.
+- **Páginas de categoría** (prueba): `/osint/`, `/es/osint/`, `/pentesting/` y `/es/pentesting/`, con URL reales, sus propios title, meta, H1, introducción, canonical y hreflang, y los 24 repos con más estrellas de esa categoría dentro de "Populares" en el HTML inicial (`popular-osint.json`, `popular-pentesting.json`). Los textos están en `src/lib/pages.ts`; si una categoría no tiene repos en "Populares", el build falla. Quitar la categoría lleva a la portada con la misma vista.
 - **Carga rápida**: "Populares" es la pestaña por defecto y su primera página viene en el HTML (`popular.json`); los últimos 7 días (`recent.json`) y el dataset completo llegan en segundo plano. Los enlaces antiguos sin `tab` (por ejemplo `#/?cat=osint` o `#/repo/dueño/nombre`) siguen abriendo "Últimos 7 días", como antes.
 - **Traducción gratuita** de descripciones al español con la API integrada de Chrome (en el dispositivo, sin costo ni claves).
 - **Privacidad**: sin cookies propias. Las visitas se miden con Cloudflare Web Analytics, que no usa cookies. Los favoritos se guardan en `localStorage`.
@@ -80,6 +81,7 @@ public/data/
   repos.json          ← dataset real completo (lo genera Actions; NO se versiona)
   recent.json         ← últimos 7 días, para la primera carga (lo genera Actions; NO se versiona)
   popular.json        ← primera página de "Populares" (24 repos); el build prerenderiza la portada con ella (NO se versiona)
+  popular-osint.json  ← lo mismo para /osint/ (y popular-pentesting.json para /pentesting/)
 .github/workflows/
   update-and-deploy.yml  ← cada 3 h: test → fetch → build → GitHub Pages (+ FTP opcional)
   ci.yml                 ← tests + build en PRs y ramas
@@ -213,6 +215,8 @@ Se descartan forks, archivados, deshabilitados, repos sin descripción ni topics
 
 ### Filtros de riesgo
 
+**Costo de la regla R9 en cada sincronización:** consulta solo las cuentas de los grupos que comparten un sitio (con caché permanente, máximo `MAX_NETWORK_LOOKUPS`, 60 por defecto) y lee hasta `MAX_README_FETCHES` README (30 por defecto) desde `raw.githubusercontent.com`, que no cuentan como consultas a la API. La homepage llega gratis en los resultados de búsqueda.
+
 El pipeline aplica estas reglas **antes de escribir** `repos.json`, `recent.json` y `popular.json`, a los repos nuevos y a los ya guardados, en cada sincronización. Un repo oculto no aparece en ninguna pestaña, en el buscador, en las categorías ni en su ficha directa. Los códigos son neutros: dicen qué regla coincidió, no afirman que un repo sea malicioso.
 
 | Código | Efecto | Regla |
@@ -225,6 +229,10 @@ El pipeline aplica estas reglas **antes de escribir** `repos.json`, `recent.json
 | `R6-herramienta-ofensiva-lista` | Oculto | Stealers, RAT, ransomware y similares listos para usar |
 | `R7-kit-phishing` | Oculto | Kits y plantillas de phishing |
 | `R8-repositorio-no-disponible` | Retirado | Repo guardado que GitHub confirma que ya no existe (404, 410, 451 o 403 "access blocked"), o cuya dirección ahora corresponde a **otro** repositorio (ID distinto). Si el ID coincide pero cambió el nombre o el dueño, se actualizan nombre, dueño y URL y se vuelven a aplicar las reglas. Un error temporal o un límite de la API **no** lo retira |
+| `R9-red-coordinada` | Oculto | Grupo de **3 o más repos de cuentas distintas creadas con menos de 60 minutos de diferencia** que envían al **mismo sitio externo** (homepage o enlace del README). No cuentan los sitios compartidos por muchos proyectos legítimos (GitHub, GitLab, npm, PyPI, Docker Hub, tiendas de extensiones, redes sociales, insignias, DOI, etc.; lista en `src/lib/network.ts`). El sitio compartido por sí solo no oculta nada. La homepage y el ID del dueño se guardan solo en la caché privada `.cache/signals.json`, nunca en los JSON publicados. Cada red detectada se recuerda en `.cache/networks.json` (sitio, cuentas y rango de creación): en las siguientes sincronizaciones se ocultan los repos que envían a ese sitio y son de esas cuentas o de otra creada en el mismo margen, aunque la búsqueda devuelva menos de 3. Si la caché se pierde, la regla funciona igual que sin memoria |
+| `R10-datos-personales-filtrados` | Oculto | Repos que venden o dan acceso a datos personales filtrados de terceros (por ejemplo 社工库 o 泄露数据 junto a una API o un servicio de consulta). No oculta herramientas para revisar tus propias filtraciones, borrar tus datos, detectar secretos expuestos o investigar brechas |
+| `R11-plantilla-descarga` | Oculto | El nombre o la descripción contienen juntas "free download", "full version" y "offline installer" **y** la homepage o el README envían a descargar desde un sitio fuera de GitHub. Las frases solas no ocultan nada (un proyecto propio que publica en GitHub Releases sigue visible). El README solo se lee cuando se cumplen las frases y la homepage no basta (máximo `MAX_TEMPLATE_READMES`, 20) |
+| `M1-bloqueo-manual` | Oculto | Repos u owners de `config/blocklist.json`. El motivo se anota en `reasons` y solo va al registro privado |
 | `P1-estrellas-sin-forks-50-99` | Visible, fuera de Populares | Entre 50 y 99 estrellas y 0 forks |
 | `P2-cuenta-menor-90-dias` | Visible, fuera de Populares | La cuenta del propietario tiene menos de 90 días |
 | `P3-cuenta-no-verificada` | Visible, fuera de Populares | No se pudo verificar la antigüedad de la cuenta (error de la API o límite por ejecución) |

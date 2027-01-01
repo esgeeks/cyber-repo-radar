@@ -13,6 +13,9 @@ import { useDebounced } from './hooks/useDebounced';
 import { useFavorites } from './hooks/useFavorites';
 import { useHashState } from './hooks/useHashState';
 import { useNow } from './hooks/useNow';
+import { usePageCategory } from './hooks/usePage';
+import { CATEGORY_PAGES, PAGE_CATEGORIES, type PageCategory } from './lib/pages';
+import { relativePageHref } from './lib/paths';
 import { useTranslationControl } from './hooks/useTranslation';
 import { interpolate, useI18n } from './i18n';
 import {
@@ -35,33 +38,67 @@ const PAGE_SIZE = 24;
 /** Tabs fully answerable with recent.json (repos created in the last 7 days). */
 const COVERED_BY_RECENT = new Set<TabId>(['new24h', 'week']);
 
-/** No search, filter or custom sort: the view popular.json answers (first page of Popular). */
-function isUnfiltered(f: Filters): boolean {
-  return !f.query.trim() && f.category === 'all' && f.language === 'all' && f.minStars === 0 && f.dateRange === 0 && f.sort === 'default';
+/**
+ * No search, filter or custom sort besides the page's category: the view that popular.json
+ * (or popular-<category>.json) answers, i.e. the first page of Popular.
+ */
+function isUnfiltered(f: Filters, category: CategoryId | 'all' = 'all'): boolean {
+  return !f.query.trim() && f.category === category && f.language === 'all' && f.minStars === 0 && f.dateRange === 0 && f.sort === 'default';
 }
 const SLOT_TOP = import.meta.env.VITE_ADSENSE_SLOT_TOP;
 const SLOT_FEED = import.meta.env.VITE_ADSENSE_SLOT_FEED;
 
 export default function App() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const pageCategory = usePageCategory();
+  const pageTexts = pageCategory ? CATEGORY_PAGES[pageCategory][locale] : null;
   const { state, navigate } = useHashState();
   const { route, filters, demo } = state;
-  const { state: data, retry } = useDataset(demo);
+  const { state: data, retry } = useDataset(demo, pageCategory);
   const { favorites, toggle } = useFavorites();
   const now = useNow();
   // Children's effects (favorites) run first and still see the hydration flag.
   useEffect(() => setHydrating(false), []);
 
-  const hrefFor = useCallback((patch: Partial<HashState>) => buildHash({ ...state, ...patch }), [state]);
-  const homeHref = hrefFor({ route: { name: 'home' } });
+  useEffect(() => {
+    document.title = pageTexts?.title ?? t.meta.title;
+  }, [pageTexts, t]);
+
+  /** Relative link from this page to the landing page of its language ("../" on a category page). */
+  const portal = pageCategory ? relativePageHref({ es: locale === 'es', category: pageCategory }, { es: locale === 'es', category: null }) : '';
+  /**
+   * Link to a view. On a category page, views of another category (or none), About and Privacy live
+   * on the landing page, so the link leaves the page; everything else stays on it.
+   */
+  const linkTo = useCallback(
+    (s: HashState) => {
+      const leaves = pageCategory && (s.route.name === 'about' || s.route.name === 'privacy' || s.filters.category !== pageCategory);
+      return leaves ? `${portal}${buildHash(s)}` : buildHash(s, pageCategory);
+    },
+    [pageCategory, portal],
+  );
+  const hrefFor = useCallback((patch: Partial<HashState>) => linkTo({ ...state, ...patch }), [state, linkTo]);
+  const homeHref = pageCategory ? portal : hrefFor({ route: { name: 'home' } });
   const aboutHref = hrefFor({ route: { name: 'about' } });
   const privacyHref = hrefFor({ route: { name: 'privacy' } });
   /** Link that applies a category or topic filter on the radar (keeps the current tab and other filters). */
   const filterHref = useCallback(
-    (patch: { category?: CategoryId; query?: string }) =>
-      buildHash({ ...state, route: { name: 'home' }, filters: { ...state.filters, ...patch } }),
-    [state],
+    (patch: { category?: CategoryId; query?: string }) => linkTo({ ...state, route: { name: 'home' }, filters: { ...state.filters, ...patch } }),
+    [state, linkTo],
   );
+  /** Filter changes; leaving the page's category continues on the landing page with the same view. */
+  const onFilters = useCallback(
+    (next: Filters) => {
+      const target = { ...state, filters: next, route: { name: 'home' as const } };
+      if (pageCategory && next.category !== pageCategory) location.assign(`${portal}${buildHash(target)}`);
+      else navigate(target, { replace: true });
+    },
+    [state, pageCategory, portal, navigate],
+  );
+  // A link such as /osint/#/?cat=red-team names another category: show it on the landing page.
+  useEffect(() => {
+    if (pageCategory && filters.category !== pageCategory) location.replace(`${portal}${buildHash(state)}`);
+  }, [pageCategory, filters.category, portal, state]);
 
   const dataset = data.status === 'ready' ? data.data : null;
   const isDemo = dataset?.meta.demo ?? demo;
@@ -82,7 +119,7 @@ export default function App() {
         <div className="border-b border-warn/40 bg-warn/10 px-4 py-2 text-center font-mono text-xs text-warn" role="note">
           {t.demo.banner}{' '}
           {demo && (
-            <a href={buildHash({ ...state, demo: false })} className="underline underline-offset-2 hover:text-ink">
+            <a href={buildHash({ ...state, demo: false }, pageCategory)} className="underline underline-offset-2 hover:text-ink">
               {t.demo.exit}
             </a>
           )}
@@ -114,7 +151,7 @@ export default function App() {
                   {t.states.retry}
                 </button>
                 {!demo && (
-                  <a className="btn-ghost" href={buildHash({ ...state, demo: true })}>
+                  <a className="btn-ghost" href={buildHash({ ...state, demo: true }, pageCategory)}>
                     {t.states.viewDemo}
                   </a>
                 )}
@@ -131,9 +168,11 @@ export default function App() {
             filters={filters}
             favorites={favorites}
             onToggleFavorite={toggle}
-            onFilters={(next) => navigate({ ...state, filters: next, route: { name: 'home' } }, { replace: true })}
+            onFilters={onFilters}
             detailHref={(fullName) => hrefFor({ route: { name: 'repo', fullName } })}
             filterHref={filterHref}
+            pageCategory={pageCategory}
+            portal={portal}
           />
         )}
       </main>
@@ -167,10 +206,17 @@ interface RadarProps {
   onFilters: (f: Filters) => void;
   detailHref: (fullName: string) => string;
   filterHref: (patch: { category?: CategoryId; query?: string }) => string;
+  /** Category of this landing page (null on "/" and "/es/"). */
+  pageCategory: PageCategory | null;
+  /** Relative link to the landing page of this language (category pages only). */
+  portal: string;
 }
 
-function Radar({ sources, fullError, onRetry, filters, favorites, onToggleFavorite, onFilters, detailHref, filterHref }: RadarProps) {
+function Radar({ sources, fullError, onRetry, filters, favorites, onToggleFavorite, onFilters, detailHref, filterHref, pageCategory, portal }: RadarProps) {
   const { t, locale } = useI18n();
+  const pageTexts = pageCategory ? CATEGORY_PAGES[pageCategory][locale] : null;
+  /** Default filters of this page: Popular, plus the page's category on a category page. */
+  const pageDefaults = useMemo(() => ({ ...DEFAULT_FILTERS, category: pageCategory ?? ('all' as const) }), [pageCategory]);
   const { full, recent, popular } = sources;
   const meta = (full ?? recent ?? popular)!.meta;
   const generatedAt = meta.generatedAt;
@@ -212,8 +258,9 @@ function Radar({ sources, fullError, onRetry, filters, favorites, onToggleFavori
 
   // Which loaded file answers the current view: the full dataset, or a small first-load file that
   // holds the whole answer (recent.json for the 7-day windows, popular.json for unfiltered Popular).
-  const unfiltered = isUnfiltered(effective);
-  const popularTotal = popular?.meta.subset?.kind === 'popular' ? popular.meta.subset.total : 0;
+  const popularSubset = popular?.meta.subset?.kind === 'popular' ? popular.meta.subset : null;
+  const unfiltered = isUnfiltered(effective, popularSubset?.category ?? 'all');
+  const popularTotal = popularSubset?.total ?? 0;
   const source = useMemo((): { repos: Repo[]; kind: 'full' | 'recent' | 'popular' } | null => {
     if (full) return { repos: full.repos, kind: 'full' };
     if (recent && COVERED_BY_RECENT.has(effective.tab)) return { repos: recent.repos, kind: 'recent' };
@@ -256,11 +303,10 @@ function Radar({ sources, fullError, onRetry, filters, favorites, onToggleFavori
 
   useEffect(() => setVisible(PAGE_SIZE), [effective]);
 
-  const canReset =
-    JSON.stringify({ ...filters, tab: DEFAULT_FILTERS.tab }) !== JSON.stringify({ ...DEFAULT_FILTERS }) || query !== '';
+  const canReset = JSON.stringify({ ...filters, tab: pageDefaults.tab }) !== JSON.stringify(pageDefaults) || query !== '';
   const reset = () => {
     setQuery('');
-    onFilters({ ...DEFAULT_FILTERS, tab: filters.tab });
+    onFilters({ ...pageDefaults, tab: filters.tab });
   };
 
   const activeFilterCount =
@@ -275,22 +321,41 @@ function Radar({ sources, fullError, onRetry, filters, favorites, onToggleFavori
     <div className="space-y-6">
       <section aria-labelledby="hero-title" className="space-y-4">
         <div>
+          {pageCategory && (
+            <a href={portal} className="mb-3 inline-block font-mono text-xs text-muted hover:text-accent">
+              {t.page.back}
+            </a>
+          )}
           <p className="font-mono text-xs text-accent-dim" aria-hidden="true">
-            $ radar --scan github --topics security --window {filters.tab}
+            $ radar --scan github --topics {pageCategory ?? 'security'} --window {filters.tab}
           </p>
           <h1 id="hero-title" className="mt-2 max-w-3xl text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-            {t.hero.title}
+            {pageTexts?.h1 ?? t.hero.title}
           </h1>
-          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted sm:text-[15px]">{t.hero.intro}</p>
+          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted sm:text-[15px]">{pageTexts?.intro ?? t.hero.intro}</p>
+          {!pageCategory && (
+            <p className="mt-2 text-sm text-muted">
+              {t.page.lists}{' '}
+              {PAGE_CATEGORIES.map((c, i) => (
+                <span key={c}>
+                  {i > 0 && <span className="text-faint"> · </span>}
+                  <a href={`./${c}/`} className="text-accent-dim underline-offset-2 hover:text-accent hover:underline">
+                    {t.categories[c]}
+                  </a>
+                </span>
+              ))}
+            </p>
+          )}
         </div>
         <dl className="grid grid-cols-3 gap-2 sm:max-w-xl">
           {[
-            { label: t.stats.new24h, value: new24h, accent: true },
-            { label: t.stats.tracked, value: meta.repoCount },
-            { label: t.stats.languages, value: languageCount },
+            // Only this label is tightened on very narrow screens ("NUEVOS 24H" did not fit at 320 px).
+            { label: t.stats.new24h, value: new24h, accent: true, narrow: 'max-[360px]:tracking-normal max-[360px]:text-[10px]' },
+            { label: t.stats.tracked, value: meta.repoCount, narrow: '' },
+            { label: t.stats.languages, value: languageCount, narrow: '' },
           ].map((s) => (
             <div key={s.label} className="panel px-3 py-2.5">
-              <dt className="truncate font-mono text-[10.5px] tracking-wider text-muted uppercase">{s.label}</dt>
+              <dt className={`truncate font-mono text-[10.5px] tracking-wider text-muted uppercase ${s.narrow}`}>{s.label}</dt>
               <dd className={`mt-0.5 font-mono text-xl font-semibold ${s.accent ? 'text-accent' : 'text-ink'}`}>
                 {s.value.toLocaleString(locale)}
               </dd>
@@ -350,7 +415,8 @@ function Radar({ sources, fullError, onRetry, filters, favorites, onToggleFavori
               canReset={canReset}
             />
           </div>
-          <div className="mt-4 hidden gap-3 rounded-lg border border-line bg-panel/60 p-3 text-xs leading-relaxed text-muted lg:flex">
+          {/* Outside the collapsible panel, so it is visible on phones without opening the filters. */}
+          <div className="mt-4 flex gap-3 rounded-lg border border-line bg-panel/60 p-3 text-xs leading-relaxed text-muted">
             <ShieldIcon size={18} className="shrink-0 text-cyan" />
             <p>
               <strong className="text-ink">{t.security.title}.</strong> {t.security.body}

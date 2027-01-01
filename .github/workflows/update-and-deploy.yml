@@ -48,6 +48,8 @@ jobs:
           path: |
             .cache/accounts.json
             .cache/existence.json
+            .cache/signals.json
+            .cache/networks.json
           key: radar-cache-${{ github.run_id }}
           restore-keys: |
             radar-cache-

@@ -20,6 +20,9 @@ export interface NormalizedRepo {
   archived: boolean;
   disabled: boolean;
   isPublic: boolean;
+  /** Pipeline-only signals (coordinated-network rule); not copied into the published dataset. */
+  homepage: string | null;
+  ownerId: number | null;
 }
 
 export const MAX_DESCRIPTION_LENGTH = 300;
@@ -57,6 +60,17 @@ export function normalizeLicense(license: GitHubRepoItem['license']): string | n
 function toIso(value: string | null | undefined, fallback: string): string {
   const d = value ? new Date(value) : null;
   return d && !Number.isNaN(d.getTime()) ? d.toISOString() : fallback;
+}
+
+/** The homepage as an absolute http(s) URL, or null. */
+function safeHomepage(value: string | null | undefined): string | null {
+  if (!value || typeof value !== 'string' || value.length > 500) return null;
+  try {
+    const u = new URL(/^[a-z]+:\/\//i.test(value.trim()) ? value.trim() : `https://${value.trim()}`);
+    return u.protocol === 'http:' || u.protocol === 'https:' ? u.toString() : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Owner/name as GitHub allows them; anything else is rejected. */
@@ -98,6 +112,8 @@ export function normalizeRepo(item: GitHubRepoItem): NormalizedRepo | null {
     fork: Boolean(item.fork),
     archived: Boolean(item.archived),
     disabled: Boolean(item.disabled),
+    homepage: safeHomepage(item.homepage),
+    ownerId: typeof item.owner?.id === 'number' ? item.owner.id : null,
     isPublic: item.private !== true && (item.visibility === undefined || item.visibility === 'public'),
   };
 }

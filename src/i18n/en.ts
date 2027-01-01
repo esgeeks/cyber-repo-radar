@@ -3,6 +3,10 @@ const en = {
   meta: {
     title: 'GitHub hacking tools and security repos, updated live',
   },
+  page: {
+    back: '← Back to the full radar',
+    lists: 'Popular lists:',
+  },
   hero: {
     title: 'New GitHub repositories for ethical hacking and cybersecurity',
     intro:

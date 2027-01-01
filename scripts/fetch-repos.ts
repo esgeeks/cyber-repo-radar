@@ -14,12 +14,19 @@
  *                       (uploaded as a GitHub Actions artifact)
  *   MAX_EXISTENCE_CHECKS  stored repositories verified per run (default 300)
  *   MAX_ACCOUNT_LOOKUPS   owner accounts looked up per run for the Popular tab (default 400)
+ *   MAX_NETWORK_LOOKUPS   owner accounts looked up per run for the coordinated-network rule (default 60)
+ *   MAX_README_FETCHES    README files read per run for the coordinated-network rule (default 30; raw
+ *                         files, not API requests)
+ *   MAX_TEMPLATE_READMES  README files read per run for the download-template rule (default 20; raw files)
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import queriesConfig from '../config/queries.json';
 import reviewsConfig from '../config/reviews.json';
-import { buildRepos, popularSubset, recentSubset, RECENT_DAYS, summarize, type HiddenEntry, type QueryResult } from '../src/lib/pipeline';
+import { PAGE_CATEGORIES, popularFile } from '../src/lib/pages';
+import { downloadSiteFromHomepage, downloadSiteFromReadme, hasDownloadTemplate } from '../src/lib/download-template';
+import { findNetworks, matchRemembered, OWNER_ID_MARGIN, readmeSites, rememberNetworks, sharedSites, siteKey, type NetworkRepo, type RememberedNetwork } from '../src/lib/network';
+import { buildRepos, popularSubset, recentSubset, RECENT_DAYS, summarize, type HiddenEntry, type QueryResult, type RepoSignals } from '../src/lib/pipeline';
 import { ownersToLookUp, type AccountCache } from '../src/lib/popular';
 import { applyExistenceAnswers, applyPopularGate, pickForExistenceCheck, type ExistenceAnswer, type ExistenceCache, type RepoIdentity } from '../src/lib/verify';
 import { resolveQueries, type QueriesConfig } from '../src/lib/queries';
@@ -31,12 +38,19 @@ const OUTPUT = process.env.OUTPUT || 'public/data/repos.json';
 const CACHE_DIR = process.env.CACHE_DIR || '.cache';
 const ACCOUNT_CACHE = join(CACHE_DIR, 'accounts.json');
 const EXISTENCE_CACHE = join(CACHE_DIR, 'existence.json');
+/** Homepage and owner id per repository id (coordinated-network rule). Private: never published. */
+const SIGNALS_CACHE = join(CACHE_DIR, 'signals.json');
+/** Networks detected by R9 in earlier syncs (site, accounts, creation range). Private: never published. */
+const NETWORKS_CACHE = join(CACHE_DIR, 'networks.json');
 const intEnv = (name: string, fallback: number) => {
   const n = Number(process.env[name]);
   return Number.isFinite(n) && n >= 0 ? Math.trunc(n) : fallback;
 };
 const MAX_EXISTENCE_CHECKS = intEnv('MAX_EXISTENCE_CHECKS', 300);
 const MAX_ACCOUNT_LOOKUPS = intEnv('MAX_ACCOUNT_LOOKUPS', 400);
+const MAX_NETWORK_LOOKUPS = intEnv('MAX_NETWORK_LOOKUPS', 60);
+const MAX_README_FETCHES = intEnv('MAX_README_FETCHES', 30);
+const MAX_TEMPLATE_READMES = intEnv('MAX_TEMPLATE_READMES', 20);
 const MAX_FAILED_RATIO = 0.5;
 const SEARCH_RESULT_CAP = 1000;
 
@@ -151,19 +165,137 @@ async function main() {
       `${existence.renamed.length} renamed, ${unknownExistence} unknown (kept)`,
   );
 
-  // 2. Popular tab: account age (cached between runs) and 50–99 stars without forks.
+  // Account creation dates, cached between runs (shared by the network rule and the Popular tab).
   const accounts = await loadAccountCache();
-  const owners = ownersToLookUp(repos, accounts, now.getTime(), MAX_ACCOUNT_LOOKUPS);
-  let accountErrors = 0;
-  for (const login of owners) {
+  const lookupAccount = async (login: string): Promise<boolean> => {
     const res = await client.lookup<{ created_at?: string }>(`users/${encodeURIComponent(login)}`);
     if (res.status === 'found' && res.data.created_at) {
       accounts[login] = { state: 'ok', createdAt: res.data.created_at, checkedAt: now.toISOString() };
     } else if (res.status === 'missing') {
       accounts[login] = { state: 'missing', checkedAt: now.toISOString() };
     } else {
-      accountErrors++; // not cached: retried next run, and kept out of Popular meanwhile
+      return false; // not cached: retried next run
     }
+    return true;
+  };
+  // Logins are case-insensitive on GitHub; the network rule works with lowercase logins.
+  const createdAtOf = (login: string): string | null => {
+    const e = accounts[login] ?? accounts[Object.keys(accounts).find((k) => k.toLowerCase() === login.toLowerCase()) ?? ''];
+    return e && e.state === 'ok' ? (e.createdAt ?? null) : null;
+  };
+
+  // 1b. R9 — coordinated networks: 3+ accounts created within an hour that all point to the same
+  //     external site (homepage, or a README link). Only accounts in groups sharing a site are looked up.
+  const signals = await loadJson<Record<string, RepoSignals>>(SIGNALS_CACHE);
+  for (const [id, s] of built.signals) signals[String(id)] = s;
+  const netRepos = new Map<number, NetworkRepo>(
+    repos.map((r) => {
+      const site = siteKey(signals[String(r.id)]?.homepage);
+      return [r.id, { id: r.id, fullName: r.fullName, owner: r.owner, stars: r.stars, forks: r.forks, createdAt: r.createdAt, sites: new Set(site ? [site] : []) }];
+    }),
+  );
+  let networkLookups = 0;
+  let networkLookupErrors = 0;
+  const ensureAccounts = async (logins: Iterable<string>) => {
+    for (const login of logins) {
+      if (accounts[login] || networkLookups >= MAX_NETWORK_LOOKUPS) continue;
+      networkLookups++;
+      if (!(await lookupAccount(login))) networkLookupErrors++;
+    }
+  };
+  // Networks remembered from earlier syncs (a missing cache simply means none).
+  const loadedNetworks = await loadJson<{ networks?: RememberedNetwork[] }>(NETWORKS_CACHE);
+  const remembered: RememberedNetwork[] = Array.isArray(loadedNetworks.networks) ? loadedNetworks.networks : [];
+  const rememberedSites = new Set(remembered.map((n) => n.site));
+  const pointingToRemembered = () => [...netRepos.values()].filter((r) => [...r.sites].some((s) => rememberedSites.has(s))).map((r) => r.owner);
+  let shared = sharedSites([...netRepos.values()]);
+  await ensureAccounts(new Set([...[...shared.values()].flat().map((r) => r.owner), ...pointingToRemembered()]));
+  let networks = findNetworks(shared, createdAtOf);
+  // README pass: repos of accounts created near a network (user ids grow with sign-up time) that do not
+  // show the site in their homepage are read once; a README link to the site joins them to the group.
+  let readmeFetches = 0;
+  const ownerIds = new Map<string, number>();
+  for (const r of repos) {
+    const oid = signals[String(r.id)]?.ownerId;
+    if (typeof oid === 'number') ownerIds.set(r.owner.toLowerCase(), oid);
+  }
+  if (networks.length || remembered.length) {
+    const knownIds = [
+      ...networks.flatMap((n) => n.repos.map((x) => ownerIds.get(x.owner.toLowerCase()))),
+      ...remembered.flatMap((n) => n.ownerIds),
+    ].filter((x): x is number => typeof x === 'number');
+    const targetSites = new Set([...networks.map((n) => n.site), ...rememberedSites]);
+    const nearby = repos.filter((r) => {
+      const oid = ownerIds.get(r.owner.toLowerCase());
+      if (oid == null || networks.some((n) => n.repos.some((x) => x.id === r.id))) return false;
+      if ([...netRepos.get(r.id)!.sites].some((s) => targetSites.has(s))) return false;
+      return knownIds.some((id) => Math.abs(id - oid) <= OWNER_ID_MARGIN);
+    });
+    for (const r of nearby.slice(0, MAX_README_FETCHES)) {
+      readmeFetches++;
+      const text = await fetchReadme(r.fullName);
+      if (!text) continue;
+      const sites = readmeSites(text);
+      for (const s of targetSites) if (sites.has(s)) netRepos.get(r.id)!.sites.add(s);
+    }
+    shared = sharedSites([...netRepos.values()]);
+    await ensureAccounts(new Set([...[...shared.values()].flat().map((r) => r.owner), ...pointingToRemembered()]));
+    networks = findNetworks(shared, createdAtOf);
+  }
+  const inNetwork = new Map<number, string>();
+  for (const n of networks) {
+    const detail = `sitio compartido: ${n.site}; ${new Set(n.repos.map((r) => r.owner)).size} cuentas creadas entre ${n.accountsFrom} y ${n.accountsTo}`;
+    for (const r of n.repos) inNetwork.set(r.id, detail);
+  }
+  // Remembered networks: same site AND one of its accounts (or an account created in the same window).
+  const updatedNetworks = rememberNetworks(remembered, networks, (login) => ownerIds.get(login) ?? null, now.toISOString());
+  let rememberedHits = 0;
+  for (const r of netRepos.values()) {
+    if (inNetwork.has(r.id)) continue;
+    const n = matchRemembered(r, remembered, createdAtOf);
+    if (!n) continue;
+    rememberedHits++;
+    inNetwork.set(r.id, `red recordada: ${n.site}; cuentas creadas entre ${n.from} y ${n.to}`);
+    const u = updatedNetworks.find((x) => x.site === n.site);
+    if (u) u.lastMatched = now.toISOString();
+  }
+  await saveJson(NETWORKS_CACHE, { networks: updatedNetworks });
+  for (const r of repos) {
+    const detail = inNetwork.get(r.id);
+    if (detail) hiddenLog.push({ id: r.id, fullName: r.fullName, code: 'R9-red-coordinada', detail, stars: r.stars, forks: r.forks, createdAt: r.createdAt, source: built.storedIds.includes(r.id) ? 'stored' : 'new' });
+  }
+  repos = repos.filter((r) => !inNetwork.has(r.id));
+  const keptIds = new Set(repos.map((r) => String(r.id)));
+  await saveJson(SIGNALS_CACHE, Object.fromEntries(Object.entries(signals).filter(([id]) => keptIds.has(id) || inNetwork.has(Number(id)))));
+  log(
+    `Networks: ${shared.size} shared sites, ${networks.length} networks (+${remembered.length} remembered, ${rememberedHits} repos matched), ${inNetwork.size} repos hidden; ` +
+      `${networkLookups} account lookups (${networkLookupErrors} failed), ${readmeFetches} READMEs read`,
+  );
+
+  // 1c. R11 — download-page templates: the three phrases together AND a download outside GitHub
+  //     (homepage first; the README only when the phrases match and the homepage does not settle it).
+  let templateReadmes = 0;
+  const templateHidden = new Set<number>();
+  for (const r of repos) {
+    if (!hasDownloadTemplate(r.name, r.description)) continue;
+    let site = downloadSiteFromHomepage(signals[String(r.id)]?.homepage);
+    if (!site && templateReadmes < MAX_TEMPLATE_READMES) {
+      templateReadmes++;
+      const text = await fetchReadme(r.fullName);
+      site = text ? downloadSiteFromReadme(text) : null;
+    }
+    if (!site) continue;
+    templateHidden.add(r.id);
+    hiddenLog.push({ id: r.id, fullName: r.fullName, code: 'R11-plantilla-descarga', detail: `plantilla de descarga; descarga en ${site}`, stars: r.stars, forks: r.forks, createdAt: r.createdAt, source: built.storedIds.includes(r.id) ? 'stored' : 'new' });
+  }
+  repos = repos.filter((r) => !templateHidden.has(r.id));
+  log(`Download templates: ${templateHidden.size} repos hidden, ${templateReadmes} READMEs read`);
+
+  // 2. Popular tab: account age (cached between runs) and 50–99 stars without forks.
+  const owners = ownersToLookUp(repos, accounts, now.getTime(), MAX_ACCOUNT_LOOKUPS);
+  let accountErrors = 0;
+  for (const login of owners) {
+    if (!(await lookupAccount(login))) accountErrors++; // not cached: kept out of Popular meanwhile
   }
   const gate = applyPopularGate(repos, accounts, now.getTime());
   repos = gate.repos;
@@ -198,6 +330,12 @@ async function main() {
   const popular = popularSubset(dataset);
   await writeFile(join(dirname(OUTPUT), 'popular.json'), JSON.stringify(popular));
   log(`✓ Wrote ${popular.repos.length} of ${popular.meta.subset?.kind === 'popular' ? popular.meta.subset.total : 0} Popular repos to popular.json`);
+  // Same for each category landing page (/osint/, /pentesting/ and their Spanish versions).
+  for (const category of PAGE_CATEGORIES) {
+    const page = popularSubset(dataset, undefined, category);
+    await writeFile(join(dirname(OUTPUT), popularFile(category)), JSON.stringify(page));
+    log(`✓ Wrote ${page.repos.length} of ${page.meta.subset?.kind === 'popular' ? page.meta.subset.total : 0} Popular ${category} repos to ${popularFile(category)}`);
+  }
   log(
     `✓ Wrote ${repos.length} repos to ${OUTPUT} — fetched ${stats.itemsFetched}, unique ${stats.unique}, ` +
       `retained ${stats.retained}, rejected ${JSON.stringify(stats.rejected)}, places per tab ${JSON.stringify(stats.places)}`,
@@ -222,6 +360,19 @@ async function loadJson<T extends object>(path: string): Promise<T> {
 async function saveJson(path: string, value: unknown): Promise<void> {
   await mkdir(CACHE_DIR, { recursive: true });
   await writeFile(path, JSON.stringify(value));
+}
+
+/** README text from raw.githubusercontent.com (a plain file read, not an API request). Null when absent. */
+async function fetchReadme(fullName: string): Promise<string | null> {
+  for (const file of ['README.md', 'readme.md', 'README']) {
+    try {
+      const res = await fetch(`https://raw.githubusercontent.com/${fullName}/HEAD/${file}`, { signal: AbortSignal.timeout(10_000) });
+      if (res.ok) return (await res.text()).slice(0, 200_000);
+    } catch {
+      /* network error: treat as no README */
+    }
+  }
+  return null;
 }
 
 const loadAccountCache = () => loadJson<AccountCache>(ACCOUNT_CACHE);

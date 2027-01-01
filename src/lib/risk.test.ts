@@ -239,3 +239,53 @@ describe('reason codes', () => {
     for (const c of codes) expect(c).not.toMatch(/malware|malicious|malicioso/i);
   });
 });
+
+describe('R10: access to leaked personal data of third parties', () => {
+  it('hides shegongkuAPI/sgk-api-docs (real metadata)', () => {
+    expect(assessRisk(fx('shegongkuAPI/sgk-api-docs'))?.code).toBe('R10-datos-personales-filtrados');
+  });
+
+  it.each([
+    ['x/sgk-bot', '社工库查询机器人，支持手机号、身份证', []],
+    ['x/leak-search', '泄露数据查询接口 API', []],
+    ['x/panel', 'Leaked data lookup service for any phone number', []],
+    ['x/dox', 'Fast dox bot for Telegram', []],
+    ['x/selfhosted-sgk', 'Self-hosted leaked data lookup API: phone numbers, ID cards and addresses from breaches', ['self-hosted']],
+  ])('hides %s', (name, description, topics) => {
+    expect(assessRisk(mk(name, description, topics, 20, 3))?.code).toBe('R10-datos-personales-filtrados');
+  });
+
+  it.each(['PeterPotter1980/FindMe', 'Venky7514/Stalker-Search', 'RanaKhan77/Exposure-Check-OSINT', '076one/apk-analyzer'])(
+    'keeps %s visible (own exposure, removal or defensive analysis)',
+    (name) => {
+      expect(assessRisk(fx(name))).toBeNull();
+    },
+  );
+
+  it.each([
+    ['x/leak-check', 'Check if your email appears in leaked databases (HIBP k-anonymity)'],
+    ['x/secrets', 'Leaked data detection: secret scanning for API keys in repos'],
+    ['x/breach-notes', 'Breach investigation timeline of leaked records, research report'],
+    ['x/opt-out', 'Remove your personal data from data broker search sites'],
+  ])('keeps %s visible', (name, description) => {
+    expect(assessRisk(mk(name, description, [], 20, 3))).toBeNull();
+  });
+});
+
+describe('R2 extended: KeePassXC and "free download, full version, offline installer"', () => {
+  it('hides CrimsonCheetah/keepassxc-free-download-2026 (real metadata)', () => {
+    expect(assessRisk(fx('CrimsonCheetah/keepassxc-free-download-2026'))).toEqual({ code: 'R2-marca-no-oficial', detail: 'marca: KeePassXC' });
+  });
+  it('the official organization keepassxreboot is allowed', () => {
+    expect(assessRisk(mk('keepassxreboot/keepassxc', 'KeePassXC is a cross-platform community-driven port of KeePass', ['password-manager'], 20000, 1500))).toBeNull();
+  });
+  it('integrations that only mention KeePassXC stay visible', () => {
+    expect(assessRisk(mk('someone/keepassxc-browser-audit', 'Audit script for KeePassXC browser integration', ['keepassxc'], 30, 4))).toBeNull();
+  });
+  it('the phrases alone do not hide an own project', () => {
+    expect(assessRisk(mk('someone/netscope', 'NetScope — free download, full version, offline installer for Windows. My own network scanner.', ['scanner'], 30, 4))).toBeNull();
+  });
+  it('the same template with a brand that is not in brands.json (NVIDIA NeMo Guardrails) is NOT hidden', () => {
+    expect(assessRisk(fx('CrimsonCheetah/nemo-guardrails-2026-llm-guardrails-security'))).toBeNull();
+  });
+});

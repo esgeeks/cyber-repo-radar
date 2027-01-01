@@ -39,9 +39,10 @@ export function isLandingHash(hash: string): boolean {
  * The landing page opens Popular; any other hash without `tab` was created when the default tab was
  * "Last 7 days", so it keeps opening that tab.
  */
-export function parseHash(hash: string): HashState {
+export function parseHash(hash: string, pageCategory: CategoryId | null = null): HashState {
   const raw = hash.replace(/^#/, '');
-  const defaultTab = isLandingHash(hash) ? DEFAULT_FILTERS.tab : LEGACY_DEFAULT_TAB;
+  // Category pages are new: they have no links from before Popular became the default.
+  const defaultTab = isLandingHash(hash) || pageCategory ? DEFAULT_FILTERS.tab : LEGACY_DEFAULT_TAB;
   const [pathPart = '', queryPart = ''] = raw.split('?');
   const path = pathPart || '/';
   const p = new URLSearchParams(queryPart);
@@ -57,7 +58,7 @@ export function parseHash(hash: string): HashState {
   const filters: Filters = {
     tab: oneOf<TabId>(TABS, p.get('tab'), defaultTab),
     query: (p.get('q') ?? '').slice(0, 100),
-    category: oneOf<CategoryId | 'all'>([...CATEGORY_IDS, 'all'], p.get('cat'), 'all'),
+    category: oneOf<CategoryId | 'all'>([...CATEGORY_IDS, 'all'], p.get('cat'), pageCategory ?? 'all'),
     language: p.get('lang')?.slice(0, 40) || 'all',
     minStars: Number.isFinite(stars) && stars > 0 ? Math.min(Math.trunc(stars), 1_000_000) : 0,
     dateField: oneOf<DateField>(DATE_FIELDS, p.get('date'), DEFAULT_FILTERS.dateField),
@@ -85,11 +86,11 @@ export function routePath(route: Route): string {
  * view (Popular, no filters) is "#/"; every other view names its tab explicitly, so links keep
  * working whatever the default tab is.
  */
-export function buildHash(state: HashState): string {
+export function buildHash(state: HashState, pageCategory: CategoryId | null = null): string {
   const f = state.filters;
   const p = new URLSearchParams();
   if (f.query.trim()) p.set('q', f.query.trim());
-  if (f.category !== 'all') p.set('cat', f.category);
+  if (f.category !== (pageCategory ?? 'all')) p.set('cat', f.category);
   if (f.language !== 'all') p.set('lang', f.language);
   if (f.minStars > 0) p.set('stars', String(f.minStars));
   if (f.dateRange > 0) {
@@ -99,7 +100,11 @@ export function buildHash(state: HashState): string {
   if (f.sort !== DEFAULT_FILTERS.sort) p.set('sort', f.sort);
   if (state.demo) p.set('demo', '1');
   const landing = state.route.name === 'home' && f.tab === DEFAULT_FILTERS.tab && p.toString() === '';
-  if (!landing) p.set('tab', f.tab);
+  if (!landing) {
+    // Outside the landing view, name the tab (and the page's own category) explicitly.
+    if (pageCategory && f.category === pageCategory) p.set('cat', f.category);
+    p.set('tab', f.tab);
+  }
   const qs = p.toString();
   return `#${routePath(state.route)}${qs ? `?${qs}` : ''}`;
 }

@@ -1,11 +1,33 @@
 {
-  "$comment": "Quality filters. owners/repos are matched case-insensitively. descriptionPatterns are JavaScript regular expressions (case-insensitive) tested against name + description. Add entries here to hide spam or malicious repositories.",
-  "owners": [],
+  "$comment": "Quality filters. owners/repos are matched case-insensitively. descriptionPatterns are JavaScript regular expressions (case-insensitive) tested against name + description. Add entries here to hide spam or malicious repositories. `reasons` (optional) records why a repo or owner was blocked; it goes to the private hidden-repositories log (code M1-bloqueo-manual), never to the website.",
+  "owners": [
+    "CrimsonCheetah",
+    "memoryswordsmanlaud",
+    "Rayflaintensify"
+  ],
   "repos": [
+    "7shdcd77cb-ship-it/awesome-free-ai-apis",
     "alexeulabs/dsh-red",
+    "AmplitudeHawkLive93/playtime-osint-gaming-profiles",
     "binkljinokef/strix",
+    "CaptureMiller/strata-osint-domain-recon",
+    "CaveLawmaker/tagless-osint-metadata-remover",
+    "cloudriverwedge/loupe-osint-image-verification",
+    "CrimsonCheetah/keepassxc-free-download-2026",
+    "Dimrasymbolize/azimuth-osint-photo-geolocation",
+    "Driftgrocontact/spout-osint-whale-alerts",
+    "JouninGlide65/assay-osint-crypto-aml-check",
+    "memoryswordsmanlaud/fieldkit-awesome-osint-list",
+    "MetalSailorBridge57/whorl-osint-wallet-investigation",
     "Minglink/dsh-workflows",
-    "vunokfertoas/artex"
+    "rivetternregard/acid-test-osint-scam-checker",
+    "shegongkuAPI/sgk-api-docs",
+    "SouthBowyerTug/gazette-osint-company-registries",
+    "StormBrawlerSack/legwork-osint-ai-investigator",
+    "StuccoSwordsmanStyle/pegboard-osint-toolkit",
+    "tempobouldercharm74/redstring-osint-link-analysis",
+    "vunokfertoas/artex",
+    "WyrmSponsorDefend/tremor-osint-event-monitor"
   ],
   "descriptionPatterns": [
     "free\\s+(robux|v-?bucks|followers|likes|diamonds|gems|coins)",
@@ -21,5 +43,28 @@
     "\\bclipper\\b.*\\b(crypto|bitcoin|wallet)\\b",
     "\\bdownload\\s+(now|here|free)\\b",
     "\\b(telegram|t\\.me)\\b.*\\b(buy|price|purchase|sell)\\b"
-  ]
+  ],
+  "reasons": {
+    "7shdcd77cb-ship-it/awesome-free-ai-apis": "fuera de tema: es un directorio de APIs de IA, no de ciberseguridad",
+    "AmplitudeHawkLive93/playtime-osint-gaming-profiles": "red coordinada: 15 repos creados el 2026-11-13 por cuentas creadas el 2026-08-15 en unos 5 minutos; todos enlazan a descargas en awesomeosint.tools (retirado por el patrón, no se afirma que sea malware)",
+    "CaptureMiller/strata-osint-domain-recon": "red coordinada: 15 repos creados el 2026-11-13 por cuentas creadas el 2026-08-15 en unos 5 minutos; todos enlazan a descargas en awesomeosint.tools (retirado por el patrón, no se afirma que sea malware)",
+    "CaveLawmaker/tagless-osint-metadata-remover": "red coordinada: 15 repos creados el 2026-11-13 por cuentas creadas el 2026-08-15 en unos 5 minutos; todos enlazan a descargas en awesomeosint.tools (retirado por el patrón, no se afirma que sea malware)",
+    "cloudriverwedge/loupe-osint-image-verification": "red coordinada: 15 repos creados el 2026-11-13 por cuentas creadas el 2026-08-15 en unos 5 minutos; todos enlazan a descargas en awesomeosint.tools (retirado por el patrón, no se afirma que sea malware)",
+    "CrimsonCheetah": "publica páginas de descarga con nombres de proyectos ajenos (KeePassXC y NVIDIA NeMo Guardrails); el botón de la segunda lleva a software-expert.cv",
+    "CrimsonCheetah/keepassxc-free-download-2026": "uso sospechoso de marca: no es el proyecto oficial de KeePassXC y promete \"free download, full version, offline installer\"",
+    "Dimrasymbolize/azimuth-osint-photo-geolocation": "red coordinada: 15 repos creados el 2026-11-13 por cuentas creadas el 2026-08-15 en unos 5 minutos; todos enlazan a descargas en awesomeosint.tools (retirado por el patrón, no se afirma que sea malware)",
+    "Driftgrocontact/spout-osint-whale-alerts": "red coordinada: 15 repos creados el 2026-11-13 por cuentas creadas el 2026-08-15 en unos 5 minutos; todos enlazan a descargas en awesomeosint.tools (retirado por el patrón, no se afirma que sea malware)",
+    "JouninGlide65/assay-osint-crypto-aml-check": "red coordinada: 15 repos creados el 2026-11-13 por cuentas creadas el 2026-08-15 en unos 5 minutos; todos enlazan a descargas en awesomeosint.tools (retirado por el patrón, no se afirma que sea malware)",
+    "memoryswordsmanlaud": "cuenta de la red coordinada (creada el 2026-08-15 a las 05:32 UTC); watson-username-footprint-finder envía a descargar el programa de Windows desde watsonfind.icu",
+    "memoryswordsmanlaud/fieldkit-awesome-osint-list": "red coordinada: 15 repos creados el 2026-11-13 por cuentas creadas el 2026-08-15 en unos 5 minutos; todos enlazan a descargas en awesomeosint.tools (retirado por el patrón, no se afirma que sea malware)",
+    "MetalSailorBridge57/whorl-osint-wallet-investigation": "red coordinada: 15 repos creados el 2026-11-13 por cuentas creadas el 2026-08-15 en unos 5 minutos; todos enlazan a descargas en awesomeosint.tools (retirado por el patrón, no se afirma que sea malware)",
+    "Rayflaintensify": "publica una página de descarga con el nombre de PyRIT (proyecto de Microsoft) y envía a software-expert.cv, el mismo sitio que usa CrimsonCheetah; ambas cuentas se crearon el 2026-09-27 con unos 10 minutos de diferencia",
+    "rivetternregard/acid-test-osint-scam-checker": "red coordinada: 15 repos creados el 2026-11-13 por cuentas creadas el 2026-08-15 en unos 5 minutos; todos enlazan a descargas en awesomeosint.tools (retirado por el patrón, no se afirma que sea malware)",
+    "shegongkuAPI/sgk-api-docs": "datos personales filtrados: ofrece consultar documentos de identidad, teléfonos, direcciones y datos médicos filtrados de terceros",
+    "SouthBowyerTug/gazette-osint-company-registries": "red coordinada: 15 repos creados el 2026-11-13 por cuentas creadas el 2026-08-15 en unos 5 minutos; todos enlazan a descargas en awesomeosint.tools (retirado por el patrón, no se afirma que sea malware)",
+    "StormBrawlerSack/legwork-osint-ai-investigator": "red coordinada: 15 repos creados el 2026-11-13 por cuentas creadas el 2026-08-15 en unos 5 minutos; todos enlazan a descargas en awesomeosint.tools (retirado por el patrón, no se afirma que sea malware)",
+    "StuccoSwordsmanStyle/pegboard-osint-toolkit": "red coordinada: 15 repos creados el 2026-11-13 por cuentas creadas el 2026-08-15 en unos 5 minutos; todos enlazan a descargas en awesomeosint.tools (retirado por el patrón, no se afirma que sea malware)",
+    "tempobouldercharm74/redstring-osint-link-analysis": "red coordinada: 15 repos creados el 2026-11-13 por cuentas creadas el 2026-08-15 en unos 5 minutos; todos enlazan a descargas en awesomeosint.tools (retirado por el patrón, no se afirma que sea malware)",
+    "WyrmSponsorDefend/tremor-osint-event-monitor": "red coordinada: 15 repos creados el 2026-11-13 por cuentas creadas el 2026-08-15 en unos 5 minutos; todos enlazan a descargas en awesomeosint.tools (retirado por el patrón, no se afirma que sea malware)"
+  }
 }

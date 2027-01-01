@@ -5,6 +5,7 @@
  * these checks make the build fail instead of publishing an empty or unsafe landing page.
  */
 import { BOOT_ELEMENT_ID, serializeBoot, type Boot } from './boot';
+import { pagePath, type PageCategory, type PageTexts } from './pages';
 import type { Dataset } from './types';
 
 const FULL_NAME = /^[A-Za-z0-9._-]{1,100}\/[A-Za-z0-9._-]{1,100}$/;
@@ -52,4 +53,49 @@ export function injectPrerender(template: string, markup: string, boot: Boot): s
   const data = `<script id="${BOOT_ELEMENT_ID}" type="application/json">${serializeBoot(boot)}</script>\n    `;
   const withData = template.slice(0, moduleScript) + data + template.slice(moduleScript);
   return withData.replace(root, () => `<div id="root">${markup}</div>`);
+}
+
+export interface PageHead {
+  locale: 'en' | 'es';
+  category: PageCategory;
+  texts: PageTexts;
+}
+
+/**
+ * Replaces the single match of `pattern`. With capture groups, the new text goes between group 1
+ * and group 2 (the text itself is never parsed for "$" patterns).
+ */
+function replaceOnce(html: string, pattern: RegExp, replacement: string, what: string): string {
+  const matches = html.match(new RegExp(pattern.source, pattern.flags.includes('g') ? pattern.flags : `${pattern.flags}g`));
+  if (matches?.length !== 1) throw new PrerenderError(`page template: expected one ${what}, found ${matches?.length ?? 0}`);
+  return html.replace(pattern, (...m: string[]) => (typeof m[2] === 'string' && m.length > 4 ? `${m[1]}${replacement}${m[2]}` : replacement));
+}
+
+const escapeAttr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+
+/**
+ * Turns the built landing page of a language (dist/index.html or dist/es/index.html) into the
+ * template of a category page one folder deeper: its own title, description, canonical, hreflang
+ * (English ↔ Spanish of the same category), Open Graph and JSON-LD, and asset paths one level up.
+ */
+export function categoryPageTemplate(landing: string, { locale, category, texts }: PageHead): string {
+  const canonical = /<link rel="canonical" href="([^"]+)" \/>/.exec(landing)?.[1];
+  if (!canonical) throw new PrerenderError('page template has no canonical link');
+  const site = canonical.replace(/\/(es\/)?$/, '');
+  const url = (l: 'en' | 'es') => `${site}/${pagePath(l, category)}`;
+  let html = landing;
+  html = replaceOnce(html, /<title>[^<]*<\/title>/, `<title>${escapeAttr(texts.title)}</title>`, '<title>');
+  html = replaceOnce(html, /(<meta\s+name="description"\s+content=")[^"]*(")/, escapeAttr(texts.meta), 'meta description');
+  html = replaceOnce(html, /<link rel="canonical" href="[^"]*" \/>/, `<link rel="canonical" href="${url(locale)}" />`, 'canonical');
+  html = replaceOnce(html, /<link rel="alternate" hreflang="en" href="[^"]*" \/>/, `<link rel="alternate" hreflang="en" href="${url('en')}" />`, 'hreflang en');
+  html = replaceOnce(html, /<link rel="alternate" hreflang="es" href="[^"]*" \/>/, `<link rel="alternate" hreflang="es" href="${url('es')}" />`, 'hreflang es');
+  html = replaceOnce(html, /<link rel="alternate" hreflang="x-default" href="[^"]*" \/>/, `<link rel="alternate" hreflang="x-default" href="${url('en')}" />`, 'hreflang x-default');
+  html = replaceOnce(html, /<meta property="og:title" content="[^"]*" \/>/, `<meta property="og:title" content="${escapeAttr(texts.title)}" />`, 'og:title');
+  html = replaceOnce(html, /(<meta\s+property="og:description"\s+content=")[^"]*(")/, escapeAttr(texts.meta), 'og:description');
+  html = replaceOnce(html, /<meta property="og:url" content="[^"]*" \/>/, `<meta property="og:url" content="${url(locale)}" />`, 'og:url');
+  html = replaceOnce(html, /("url": ")[^"]*(",)/, url(locale), 'JSON-LD url');
+  html = replaceOnce(html, /("description": ")[^"]*(",)/, texts.meta.replace(/["\\]/g, ''), 'JSON-LD description');
+  // One folder deeper: every relative asset path gains one "../".
+  html = html.replace(/(\s(?:src|href)=")(\.\/|(?:\.\.\/)+)/g, (_m, attr: string, rel: string) => `${attr}${rel === './' ? '../' : `../${rel}`}`);
+  return html;
 }

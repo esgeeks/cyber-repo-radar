@@ -79,7 +79,7 @@ export function I18nProvider({ children, locale: forced }: { children: ReactNode
 
   useEffect(() => {
     document.documentElement.lang = locale;
-    document.title = MESSAGES[locale].meta.title;
+    // document.title is set by App, which knows whether this is a category page.
   }, [locale]);
 
   const value = useMemo(() => ({ locale, t: MESSAGES[locale], setLocale }), [locale, setLocale]);

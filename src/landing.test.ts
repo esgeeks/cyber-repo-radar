@@ -6,7 +6,8 @@ import en from './i18n/en';
 import es from './i18n/es';
 import type { Boot } from './lib/boot';
 import { popularRepos, popularSubset, FIRST_PAGE_SIZE } from './lib/pipeline';
-import { checkRenderedMarkup, injectPrerender, PrerenderError, validatePopularData } from './lib/prerender';
+import { CATEGORY_PAGES } from './lib/pages';
+import { categoryPageTemplate, checkRenderedMarkup, injectPrerender, PrerenderError, validatePopularData } from './lib/prerender';
 import type { Dataset, Repo } from './lib/types';
 import { makeRepo } from './test/factories';
 
@@ -162,5 +163,97 @@ describe('EsGeeks links use https://esgeeks.com', () => {
   it('no tracked file mentions www.esgeeks.com', () => {
     const hits = execSync('git grep -n -I "www\\.esgeeks\\.com" -- . ":!src/landing.test.ts" || true', { encoding: 'utf8' }).trim();
     expect(hits).toBe('');
+  });
+});
+
+describe('category landing pages', () => {
+  const PAGES = [
+    ['osint', 'es', 'GitHub OSINT: herramientas y repositorios recientes', 'Repositorios OSINT de GitHub: nuevos y populares',
+      'Descubre repositorios OSINT de GitHub: dominios, correos, usuarios y redes sociales. Ordénalos por estrellas, lenguaje o fecha. Explora la lista.',
+      'Herramientas y recursos de GitHub para investigar con fuentes abiertas. La lista se actualiza cada 3 horas y empieza por los repositorios con más estrellas de los últimos 90 días.'],
+    ['osint', 'en', 'GitHub OSINT tools: new and most popular repositories', 'OSINT repositories on GitHub: new and popular',
+      'Discover OSINT repositories on GitHub for domains, emails, usernames and social media. Sort them by stars, language or date. Explore the list.',
+      'GitHub tools and resources for open source intelligence. The list updates every 3 hours and starts with the most starred repositories from the last 90 days.'],
+    ['pentesting', 'es', 'GitHub pentesting: herramientas y repositorios nuevos', 'Repositorios de pentesting en GitHub: nuevos y populares',
+      'Encuentra repositorios de pentesting en GitHub para web, redes, móvil y nube. Ordénalos por estrellas, lenguaje o fecha. Explora la lista.',
+      'Herramientas de GitHub para pruebas de penetración autorizadas. La lista se actualiza cada 3 horas y empieza por los repositorios con más estrellas de los últimos 90 días.'],
+    ['pentesting', 'en', 'GitHub pentesting tools: new and popular repositories', 'Pentesting repositories on GitHub: new and popular',
+      'Find pentesting repositories on GitHub for web, network, mobile and cloud testing. Sort them by stars, language or date. Explore the list.',
+      'GitHub tools for authorized penetration testing. The list updates every 3 hours and starts with the most starred repositories from the last 90 days.'],
+  ] as const;
+
+  const SITE = 'https://radar.esgeeks.com';
+  const built = (lang: 'en' | 'es') =>
+    readFileSync(lang === 'en' ? 'index.html' : 'es/index.html', 'utf8')
+      .replaceAll('%VITE_SITE_URL%', SITE)
+      .replace('<script type="module" src="/src/main.tsx"></script>', `<script type="module" crossorigin src="${lang === 'en' ? './' : '../'}assets/main.js"></script>`);
+
+  it.each(PAGES)('/%s (%s): exact texts, canonical, reciprocal hreflang and og:url', (category, lang, title, h1, meta, intro) => {
+    expect(CATEGORY_PAGES[category][lang]).toEqual({ title, h1, meta, intro });
+    const html = categoryPageTemplate(built(lang), { locale: lang, category, texts: CATEGORY_PAGES[category][lang] });
+    const self = `${SITE}/${lang === 'es' ? 'es/' : ''}${category}/`;
+    const attr = (s: string) => s.replace(/&/g, '&amp;');
+    expect(html).toContain(`<title>${title}</title>`);
+    expect(html).toContain(`content="${attr(meta)}"`);
+    expect(html).toContain(`<meta property="og:title" content="${title}" />`);
+    expect(html).not.toContain('$1');
+    expect(html).toContain(`"url": "${self}",`);
+    expect(html).toContain(`<link rel="canonical" href="${self}" />`);
+    expect(html).toContain(`<meta property="og:url" content="${self}" />`);
+    expect(html).toContain(`<link rel="alternate" hreflang="en" href="${SITE}/${category}/" />`);
+    expect(html).toContain(`<link rel="alternate" hreflang="es" href="${SITE}/es/${category}/" />`);
+    expect(html).toContain(`<link rel="alternate" hreflang="x-default" href="${SITE}/${category}/" />`);
+    // One folder deeper than its language's landing page.
+    expect(html).toContain(`src="${lang === 'en' ? '../' : '../../'}assets/main.js"`);
+    expect(html).toContain(`href="${lang === 'en' ? '../' : '../../'}favicon.svg"`);
+  });
+
+  /** The category's repos rank below the landing page's first 24: the page must not filter those 24. */
+  function withCategory(count: number, category: 'osint' | 'pentesting' = 'osint'): Dataset {
+    const top = Array.from({ length: 30 }, (_, i) =>
+      makeRepo({ id: 100 + i, owner: `top${i}`, name: 'x', stars: 5000 - i, forks: 5, createdAt: day(10), popularEligible: true, categories: ['red-team'] }),
+    );
+    const cat = Array.from({ length: count }, (_, i) =>
+      makeRepo({ id: 900 + i, owner: `cat${i}`, name: 'y', stars: 500 - i, forks: 5, createdAt: day(10), popularEligible: true, categories: [category, 'cybersecurity'] }),
+    );
+    return dataset([...top, ...cat]);
+  }
+
+  it.each(PAGES.map((p) => [p[0], p[1], p[3], p[5]] as const))('/%s (%s): one H1, intro, disclaimer, back link and 24 repos of the whole category', (category, lang, h1, intro) => {
+    const full = withCategory(40, category);
+    const boot: Boot = { dataset: popularSubset(full, FIRST_PAGE_SIZE, category), renderedAt: new Date(GENERATED).getTime() };
+    const markup = render(lang, boot, category);
+    checkRenderedMarkup(markup);
+    expect(markup.match(/<h1[\s>]/g)).toHaveLength(1);
+    expect(markup).toContain(h1);
+    expect(markup).toContain(intro);
+    expect(markup).toContain(TEXTS[lang].disclaimer);
+    expect(markup).toContain(`href="../"`);
+    const links = [...markup.matchAll(/href="https:\/\/github\.com\/([^"]+)"/g)].map((m) => m[1]);
+    expect(links).toEqual(Array.from({ length: 24 }, (_, i) => `cat${i}/y`));
+    expect(markup).toContain(lang === 'en' ? '40 results' : '40 resultados');
+  });
+
+  it('shows every repo when a category has fewer than 24', () => {
+    const boot: Boot = { dataset: popularSubset(withCategory(7), FIRST_PAGE_SIZE, 'osint'), renderedAt: 0 };
+    const markup = render('en', boot, 'osint');
+    expect(markup.match(/<article/g)).toHaveLength(7);
+  });
+
+  it('the build fails when a category has no Popular repositories', () => {
+    expect(() => validatePopularData(popularSubset(withCategory(0), FIRST_PAGE_SIZE, 'osint'))).toThrow(/no repositories/);
+  });
+
+  it('the landing pages link to the category pages with normal <a href>', () => {
+    const markup = render('es', bootFor(fullDataset()));
+    expect(markup).toMatch(/<a href="\.\/osint\/"[^>]*>OSINT<\/a>/);
+    expect(markup).toMatch(/<a href="\.\/pentesting\/"[^>]*>Pentesting<\/a>/);
+  });
+
+  it('links to other categories on a category page lead to the landing page', () => {
+    const d = dataset([makeRepo({ id: 1, owner: 'a', name: 'b', stars: 50, forks: 2, createdAt: day(3), popularEligible: true, categories: ['osint', 'red-team'] })]);
+    const markup = render('en', { dataset: popularSubset(d, FIRST_PAGE_SIZE, 'osint'), renderedAt: 0 }, 'osint');
+    expect(markup).toContain('href="../#/?cat=red-team&amp;tab=popular"');
+    expect(markup).toContain('href="#/"'); // its own category: the page's landing view
   });
 });

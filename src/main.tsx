@@ -4,9 +4,11 @@ import './index.css';
 import { StrictMode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import App from './App';
+import { PageProvider } from './hooks/usePage';
 import { TranslationProvider } from './hooks/useTranslation';
 import { I18nProvider, redirectToPreferredLocale } from './i18n';
 import { readBoot, setHydrating } from './lib/boot';
+import { PAGE_CATEGORY } from './lib/paths';
 import { isLandingHash } from './lib/url-state';
 
 if (!redirectToPreferredLocale()) {
@@ -14,13 +16,15 @@ if (!redirectToPreferredLocale()) {
   const app = (
     <StrictMode>
       <I18nProvider>
-        <TranslationProvider>
-          <App />
-        </TranslationProvider>
+        <PageProvider category={PAGE_CATEGORY}>
+          <TranslationProvider>
+            <App />
+          </TranslationProvider>
+        </PageProvider>
       </I18nProvider>
     </StrictMode>
   );
-  // The build prerenders the landing view (Popular). Hydrate it when that is the view asked for;
+  // The build prerenders the landing view (Popular, or Popular in the page's category). Hydrate it when that is the view asked for;
   // any other link (a tab, filter, search or repository) renders from scratch over it.
   if (container.firstElementChild && readBoot() && isLandingHash(location.hash)) {
     setHydrating(true);
