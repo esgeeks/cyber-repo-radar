@@ -18,8 +18,10 @@ export interface ClientOptions {
   fetchImpl?: typeof fetch;
   sleep?: (ms: number) => Promise<void>;
   now?: () => number;
-  /** Minimum delay between requests (ms). */
+  /** Minimum delay between Search API requests (ms); search allows 30/min with a token, 10/min without. */
   minIntervalMs?: number;
+  /** Minimum delay between other REST requests such as /repos and /users (ms). */
+  coreMinIntervalMs?: number;
   maxRetries?: number;
   /** Never wait longer than this for a single rate-limit reset (ms). */
   maxWaitMs?: number;
@@ -47,10 +49,14 @@ export function createClient(opts: ClientOptions = {}) {
   const sleep = opts.sleep ?? realSleep;
   const now = opts.now ?? Date.now;
   const minInterval = opts.minIntervalMs ?? (opts.token ? 2_200 : 6_500);
+  // Core REST calls (/repos, /users) have a separate hourly budget and no per-minute search limit:
+  // pacing them like searches made a first sync of ~700 lookups exceed the job timeout.
+  const coreMinInterval = opts.coreMinIntervalMs ?? (opts.token ? 250 : 1_000);
   const maxRetries = opts.maxRetries ?? 4;
   const maxWait = opts.maxWaitMs ?? 90_000;
   const log = opts.log ?? (() => {});
-  let lastRequest = 0;
+  let lastSearch = 0;
+  let lastCore = 0;
 
   const headers: Record<string, string> = {
     Accept: 'application/vnd.github+json',
@@ -71,11 +77,14 @@ export function createClient(opts: ClientOptions = {}) {
   }
 
   async function request(url: string): Promise<unknown> {
+    const isSearch = url.startsWith('https://api.github.com/search/');
     let attempt = 0;
     for (;;) {
-      const wait = lastRequest + minInterval - now();
+      const last = isSearch ? lastSearch : lastCore;
+      const wait = last + (isSearch ? minInterval : coreMinInterval) - now();
       if (wait > 0) await sleep(wait);
-      lastRequest = now();
+      if (isSearch) lastSearch = now();
+      else lastCore = now();
 
       let res: Response;
       try {

@@ -114,3 +114,37 @@ describe('lookup (point 2: confirmed missing vs temporary failure)', () => {
     expect((await net.client.lookup('repos/a/b')).status).toBe('unknown');
   });
 });
+
+describe('pacing', () => {
+  it('paces searches at the search interval and lookups at the shorter core interval', async () => {
+    const responses = [ok(), ok(), new Response('{"id":1}', { status: 200 }), new Response('{"id":2}', { status: 200 })];
+    const sleeps: number[] = [];
+    let clock = 1_000_000;
+    const client = createClient({
+      token: 't',
+      fetchImpl: (async () => responses.shift()!) as unknown as typeof fetch,
+      sleep: async (ms) => { sleeps.push(ms); clock += ms; },
+      now: () => clock,
+      minIntervalMs: 2_200,
+      coreMinIntervalMs: 250,
+    });
+    await client.searchRepositories('a', 'stars', 1);
+    await client.searchRepositories('b', 'stars', 1);
+    await client.lookup('repos/a/b');
+    await client.lookup('repos/c/d');
+    expect(sleeps).toEqual([2_200, 250]);
+  });
+
+  it('defaults to 250 ms between lookups with a token (700 lookups fit well inside the job timeout)', async () => {
+    const sleeps: number[] = [];
+    let clock = 1_000_000;
+    const client = createClient({
+      token: 't',
+      fetchImpl: (async () => new Response('{"id":1}', { status: 200 })) as unknown as typeof fetch,
+      sleep: async (ms) => { sleeps.push(ms); clock += ms; },
+      now: () => clock,
+    });
+    for (let i = 0; i < 3; i++) await client.lookup(`repos/a/r${i}`);
+    expect(sleeps).toEqual([250, 250]);
+  });
+});
