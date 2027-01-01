@@ -127,3 +127,65 @@ export function findNetworks(
   }
   return findings;
 }
+
+/** A network detected in an earlier sync, kept in the private cache (.cache/networks.json). */
+export interface RememberedNetwork {
+  site: string;
+  /** Lowercase logins of its accounts. */
+  accounts: string[];
+  /** GitHub user ids of those accounts (used only to pick README files to read). */
+  ownerIds: number[];
+  /** First and last account creation time. */
+  from: string;
+  to: string;
+  firstDetected: string;
+  lastMatched: string;
+}
+
+/** Adds this sync's findings to the remembered networks (merged by site). */
+export function rememberNetworks(
+  previous: readonly RememberedNetwork[],
+  findings: readonly NetworkFinding[],
+  ownerIdOf: (login: string) => number | null,
+  now: string,
+): RememberedNetwork[] {
+  const bySite = new Map(previous.map((n) => [n.site, { ...n, accounts: [...n.accounts], ownerIds: [...n.ownerIds] }]));
+  for (const f of findings) {
+    const logins = [...new Set(f.repos.map((r) => r.owner.toLowerCase()))];
+    const ids = logins.map(ownerIdOf).filter((x): x is number => typeof x === 'number');
+    const prev = bySite.get(f.site);
+    bySite.set(f.site, {
+      site: f.site,
+      accounts: [...new Set([...(prev?.accounts ?? []), ...logins])].sort(),
+      ownerIds: [...new Set([...(prev?.ownerIds ?? []), ...ids])].sort((a, b) => a - b),
+      from: prev && prev.from < f.accountsFrom ? prev.from : f.accountsFrom,
+      to: prev && prev.to > f.accountsTo ? prev.to : f.accountsTo,
+      firstDetected: prev?.firstDetected ?? now,
+      lastMatched: now,
+    });
+  }
+  return [...bySite.values()];
+}
+
+/**
+ * Whether a repository belongs to a remembered network: it points to the network's site AND its
+ * account is one of the network's accounts or was created within the same window (so the group
+ * would still span at most `windowMinutes`). The site alone never matches.
+ */
+export function matchRemembered(
+  repo: Pick<NetworkRepo, 'owner' | 'sites'>,
+  networks: readonly RememberedNetwork[],
+  accountCreated: (login: string) => string | null,
+  windowMinutes: number = ACCOUNT_WINDOW_MINUTES,
+): RememberedNetwork | null {
+  const login = repo.owner.toLowerCase();
+  for (const n of networks) {
+    if (!repo.sites.has(n.site)) continue;
+    if (n.accounts.includes(login)) return n;
+    const t = Date.parse(accountCreated(login) ?? '');
+    if (!Number.isFinite(t)) continue;
+    const w = windowMinutes * 60_000;
+    if (t >= Date.parse(n.to) - w && t <= Date.parse(n.from) + w) return n;
+  }
+  return null;
+}

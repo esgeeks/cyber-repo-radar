@@ -250,6 +250,7 @@ describe('R10: access to leaked personal data of third parties', () => {
     ['x/leak-search', '泄露数据查询接口 API', []],
     ['x/panel', 'Leaked data lookup service for any phone number', []],
     ['x/dox', 'Fast dox bot for Telegram', []],
+    ['x/selfhosted-sgk', 'Self-hosted leaked data lookup API: phone numbers, ID cards and addresses from breaches', ['self-hosted']],
   ])('hides %s', (name, description, topics) => {
     expect(assessRisk(mk(name, description, topics, 20, 3))?.code).toBe('R10-datos-personales-filtrados');
   });

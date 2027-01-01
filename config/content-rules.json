@@ -122,7 +122,7 @@
       "unlessAny": [
         "\\byour (own )?(email|emails|username|phone|password|passwords|data|details|identity|accounts?|exposure|footprint|information)\\b",
         "\\b(is|are) (my|your)\\b.{0,40}\\b(leaked|pwned|exposed|breached)\\b",
-        "\\b(have ?i ?been ?pwned|hibp|pwned passwords?|breach check|exposure check(er)?|self hosted)\\b",
+        "\\b(have ?i ?been ?pwned|hibp|pwned passwords?|breach check|exposure check(er)?)\\b",
         "\\b(remove|removal|take(n)? down|takedown|opt ?out|delete|deletion|data broker|data removal)\\b",
         "\\b(secret|secrets|credential|credentials|api key|token) (scan|scanner|scanning|detection|detector)\\b",
         "\\b(gitleaks|trufflehog|detect secrets|leak detection|dlp)\\b",

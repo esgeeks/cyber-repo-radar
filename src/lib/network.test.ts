@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findNetworks, readmeSites, sharedSites, siteKey, type NetworkRepo } from './network';
+import { findNetworks, matchRemembered, readmeSites, rememberNetworks, sharedSites, siteKey, type NetworkRepo } from './network';
 
 const repo = (id: number, owner: string, sites: string[]): NetworkRepo => ({ id, fullName: `${owner}/r${id}`, owner, stars: 10, forks: 1, createdAt: '2026-11-13T12:00:00Z', sites: new Set(sites) });
 
@@ -56,5 +56,46 @@ describe('findNetworks (R9)', () => {
   it('accounts with unknown creation time never count', () => {
     const shared = sharedSites([repo(1, 'a', ['x.tools']), repo(2, 'b', ['x.tools']), repo(3, 'unknown', ['x.tools'])]);
     expect(findNetworks(shared, when)).toEqual([]);
+  });
+});
+
+describe('R9 memory (remembered networks between syncs)', () => {
+  const created: Record<string, string> = { a: '2026-08-15T05:27:00Z', b: '2026-08-15T05:29:00Z', c: '2026-08-15T05:32:00Z', near: '2026-08-15T06:00:00Z', old: '2019-01-01T00:00:00Z' };
+  const when = (l: string) => created[l] ?? null;
+  const NOW = '2027-01-02T00:00:00Z';
+
+  it('sync 1 detects a network of 3; sync 2 receives only 2 of them, which stay hidden', () => {
+    const sync1 = [repo(1, 'a', ['bad.tools']), repo(2, 'b', ['bad.tools']), repo(3, 'c', ['bad.tools'])];
+    const found = findNetworks(sharedSites(sync1), when);
+    expect(found).toHaveLength(1);
+    const memory = rememberNetworks([], found, () => null, NOW);
+    expect(memory[0]).toMatchObject({ site: 'bad.tools', accounts: ['a', 'b', 'c'], from: '2026-08-15T05:27:00.000Z', to: '2026-08-15T05:32:00.000Z' });
+
+    const sync2 = [repo(1, 'a', ['bad.tools']), repo(2, 'b', ['bad.tools'])];
+    expect(findNetworks(sharedSites(sync2), when)).toEqual([]); // below the minimum on its own
+    expect(sync2.map((r) => matchRemembered(r, memory, when)?.site)).toEqual(['bad.tools', 'bad.tools']);
+  });
+
+  it('a new account created within the same window that points to the site is hidden too', () => {
+    const memory = rememberNetworks([], findNetworks(sharedSites([repo(1, 'a', ['bad.tools']), repo(2, 'b', ['bad.tools']), repo(3, 'c', ['bad.tools'])]), when), () => null, NOW);
+    expect(matchRemembered(repo(9, 'near', ['bad.tools']), memory, when)?.site).toBe('bad.tools');
+  });
+
+  it('the site alone still hides nothing: an unrelated old account pointing to it stays visible', () => {
+    const memory = rememberNetworks([], findNetworks(sharedSites([repo(1, 'a', ['bad.tools']), repo(2, 'b', ['bad.tools']), repo(3, 'c', ['bad.tools'])]), when), () => null, NOW);
+    expect(matchRemembered(repo(10, 'old', ['bad.tools']), memory, when)).toBeNull();
+    expect(matchRemembered(repo(11, 'a', ['other.site']), memory, when)).toBeNull(); // a network account, another site
+  });
+
+  it('if the cache is lost the rule works as before (only groups found in the current sync)', () => {
+    const sync2 = [repo(1, 'a', ['bad.tools']), repo(2, 'b', ['bad.tools'])];
+    expect(sync2.map((r) => matchRemembered(r, [], when))).toEqual([null, null]);
+  });
+
+  it('merges a network found again with the remembered one', () => {
+    const first = rememberNetworks([], findNetworks(sharedSites([repo(1, 'a', ['bad.tools']), repo(2, 'b', ['bad.tools']), repo(3, 'c', ['bad.tools'])]), when), () => null, NOW);
+    const again = rememberNetworks(first, findNetworks(sharedSites([repo(2, 'b', ['bad.tools']), repo(3, 'c', ['bad.tools']), repo(9, 'near', ['bad.tools'])]), when), () => null, '2027-01-03T00:00:00Z');
+    expect(again).toHaveLength(1);
+    expect(again[0]).toMatchObject({ accounts: ['a', 'b', 'c', 'near'], from: '2026-08-15T05:27:00.000Z', to: '2026-08-15T06:00:00.000Z', firstDetected: NOW });
   });
 });
