@@ -307,9 +307,9 @@ En la siguiente sincronización, el repo mostrará la insignia **"Reviewed on Es
 | `422` (consulta inválida) | Se registra y se omite esa búsqueda |
 | Más del 50 % de búsquedas fallidas | El job falla **sin publicar**: sigue en línea la última versión buena |
 | Algunas búsquedas fallidas | Se publica con `partial: true` y la interfaz muestra un aviso |
-| Repos que no aparecen en una ejecución | Se conservan hasta 72 h con sus métricas a fecha de `lastSeen` |
+| Repos que no aparecen en una ejecución | Se conservan hasta 24 h con sus métricas a fecha de `lastSeen` |
 | Datos viejos (fallo del cron) | Aviso amarillo después de 6 h y rojo después de 24 h |
-| Tamaño | Máximo 2500 repos en el dataset |
+| Tamaño | Máximo 3500 repos, con lugares reservados por pestaña: 700 para Populares (los más estrellados de 90 días), 600 para Actualizados recientemente (los más estrellados con push en 7 días) y el resto para los más nuevos (30 días). Los lugares que un cupo no usa pasan al siguiente (`src/lib/capacity.ts`) |
 
 ## Mantenimiento
 
