@@ -74,6 +74,7 @@ const repos: Repo[] = seeds.map((s, i) => ({
   lastSeen: GENERATED_AT.toISOString(),
   categories: s.cats,
   flags: s.poc ? ['poc'] : [],
+  popularEligible: true,
 }));
 
 const dataset: Dataset = {

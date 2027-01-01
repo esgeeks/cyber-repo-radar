@@ -39,7 +39,8 @@
     "osint",
     "bug-bounty"
    ],
-   "flags": []
+   "flags": [],
+   "popularEligible": true
   },
   {
    "id": 900000001,
@@ -65,7 +66,8 @@
    "categories": [
     "ai-security"
    ],
-   "flags": []
+   "flags": [],
+   "popularEligible": true
   },
   {
    "id": 900000002,
@@ -93,7 +95,8 @@
     "ai-security",
     "pentesting"
    ],
-   "flags": []
+   "flags": [],
+   "popularEligible": true
   },
   {
    "id": 900000003,
@@ -120,7 +123,8 @@
     "blue-team",
     "threat-intelligence"
    ],
-   "flags": []
+   "flags": [],
+   "popularEligible": true
   },
   {
    "id": 900000004,
@@ -149,7 +153,8 @@
    ],
    "flags": [
     "poc"
-   ]
+   ],
+   "popularEligible": true
   },
   {
    "id": 900000005,
@@ -175,7 +180,8 @@
    "categories": [
     "digital-forensics"
    ],
-   "flags": []
+   "flags": [],
+   "popularEligible": true
   },
   {
    "id": 900000006,
@@ -202,7 +208,8 @@
    "categories": [
     "cloud-security"
    ],
-   "flags": []
+   "flags": [],
+   "popularEligible": true
   },
   {
    "id": 900000007,
@@ -230,7 +237,8 @@
     "web-security",
     "ethical-hacking"
    ],
-   "flags": []
+   "flags": [],
+   "popularEligible": true
   },
   {
    "id": 900000008,
@@ -256,7 +264,8 @@
    "categories": [
     "reverse-engineering"
    ],
-   "flags": []
+   "flags": [],
+   "popularEligible": true
   },
   {
    "id": 900000009,
@@ -283,7 +292,8 @@
    "categories": [
     "red-team"
    ],
-   "flags": []
+   "flags": [],
+   "popularEligible": true
   },
   {
    "id": 900000010,
@@ -310,7 +320,8 @@
    "categories": [
     "threat-intelligence"
    ],
-   "flags": []
+   "flags": [],
+   "popularEligible": true
   },
   {
    "id": 900000011,
@@ -336,7 +347,8 @@
    "categories": [
     "malware-analysis"
    ],
-   "flags": []
+   "flags": [],
+   "popularEligible": true
   },
   {
    "id": 900000012,
@@ -362,7 +374,8 @@
    "categories": [
     "osint"
    ],
-   "flags": []
+   "flags": [],
+   "popularEligible": true
   },
   {
    "id": 900000013,
@@ -389,7 +402,8 @@
     "cloud-security",
     "blue-team"
    ],
-   "flags": []
+   "flags": [],
+   "popularEligible": true
   },
   {
    "id": 900000014,
@@ -416,7 +430,8 @@
     "web-security",
     "bug-bounty"
    ],
-   "flags": []
+   "flags": [],
+   "popularEligible": true
   },
   {
    "id": 900000015,
@@ -443,7 +458,8 @@
     "pentesting",
     "red-team"
    ],
-   "flags": []
+   "flags": [],
+   "popularEligible": true
   },
   {
    "id": 900000016,
@@ -469,7 +485,8 @@
    "categories": [
     "ethical-hacking"
    ],
-   "flags": []
+   "flags": [],
+   "popularEligible": true
   },
   {
    "id": 900000017,
@@ -495,7 +512,8 @@
    "categories": [
     "ai-security"
    ],
-   "flags": []
+   "flags": [],
+   "popularEligible": true
   },
   {
    "id": 900000018,
@@ -522,7 +540,8 @@
     "digital-forensics",
     "blue-team"
    ],
-   "flags": []
+   "flags": [],
+   "popularEligible": true
   },
   {
    "id": 900000019,
@@ -548,7 +567,8 @@
    "categories": [
     "reverse-engineering"
    ],
-   "flags": []
+   "flags": [],
+   "popularEligible": true
   },
   {
    "id": 900000020,
@@ -574,7 +594,8 @@
    "categories": [
     "red-team"
    ],
-   "flags": []
+   "flags": [],
+   "popularEligible": true
   },
   {
    "id": 900000021,
@@ -601,7 +622,8 @@
     "malware-analysis",
     "threat-intelligence"
    ],
-   "flags": []
+   "flags": [],
+   "popularEligible": true
   },
   {
    "id": 900000022,
@@ -627,7 +649,8 @@
    "categories": [
     "web-security"
    ],
-   "flags": []
+   "flags": [],
+   "popularEligible": true
   },
   {
    "id": 900000023,
@@ -654,7 +677,8 @@
    "categories": [
     "blue-team"
    ],
-   "flags": []
+   "flags": [],
+   "popularEligible": true
   },
   {
    "id": 900000024,
@@ -681,7 +705,8 @@
     "cybersecurity",
     "pentesting"
    ],
-   "flags": []
+   "flags": [],
+   "popularEligible": true
   }
  ]
 }

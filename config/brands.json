@@ -1,0 +1,704 @@
+{
+  "$comment": "Brand impersonation rules. A repository is hidden when it presents itself AS one of these products (its name is only the brand plus product words such as pro, premium, 2026, windows, download, crack) or when its name, description or topics advertise the brand together with download/crack/key/license terms, and its owner is not in officialOwners (case-insensitive). Tools that merely integrate with a brand keep other words in the name (e.g. bitwarden-backup, splunk-detection-rules, ghidra-scripts) and stay visible. aliases are lowercase; separate words with spaces (hyphens, underscores and camelCase in repo names are normalized to spaces).",
+  "productWords": [
+    "pro",
+    "professional",
+    "premium",
+    "plus",
+    "standard",
+    "individual",
+    "personal",
+    "family",
+    "home",
+    "business",
+    "enterprise",
+    "ultimate",
+    "deluxe",
+    "total",
+    "complete",
+    "advanced",
+    "basic",
+    "lite",
+    "express",
+    "studio",
+    "suite",
+    "edition",
+    "version",
+    "ver",
+    "v",
+    "latest",
+    "new",
+    "official",
+    "original",
+    "genuine",
+    "free",
+    "full",
+    "download",
+    "downloads",
+    "downloader",
+    "setup",
+    "installer",
+    "install",
+    "portable",
+    "offline",
+    "desktop",
+    "app",
+    "application",
+    "software",
+    "program",
+    "client",
+    "pc",
+    "computer",
+    "laptop",
+    "windows",
+    "win",
+    "mac",
+    "macos",
+    "osx",
+    "x64",
+    "x86",
+    "amd64",
+    "bit",
+    "64bit",
+    "32bit",
+    "crack",
+    "cracked",
+    "keygen",
+    "key",
+    "keys",
+    "license",
+    "licence",
+    "licensed",
+    "serial",
+    "activation",
+    "activator",
+    "activated",
+    "patch",
+    "patched",
+    "unlocked",
+    "repack",
+    "trial",
+    "lifetime",
+    "update",
+    "updated",
+    "security",
+    "antivirus",
+    "anti",
+    "virus",
+    "malware",
+    "antimalware",
+    "internet",
+    "protection",
+    "defender",
+    "vpn",
+    "password",
+    "manager",
+    "nsa",
+    "ce",
+    "for",
+    "and",
+    "the",
+    "with",
+    "baixar",
+    "descargar",
+    "gratis",
+    "completo",
+    "completa",
+    "licenca",
+    "licencia",
+    "grátis",
+    "télécharger",
+    "prem",
+    "cloud",
+    "browser",
+    "firewall",
+    "wifi",
+    "ransomware",
+    "teams",
+    "team",
+    "hub",
+    "id",
+    "identity",
+    "fighter",
+    "secure",
+    "standalone",
+    "agent",
+    "forwarder"
+  ],
+  "brands": [
+    {
+      "brand": "Kaspersky",
+      "aliases": [
+        "kaspersky"
+      ],
+      "officialOwners": [
+        "kaspersky",
+        "KasperskyLab"
+      ]
+    },
+    {
+      "brand": "GridinSoft Anti-Malware",
+      "aliases": [
+        "gridinsoft",
+        "gridin soft"
+      ],
+      "officialOwners": [
+        "gridinsoft"
+      ]
+    },
+    {
+      "brand": "Norton",
+      "aliases": [
+        "norton",
+        "norton 360"
+      ],
+      "officialOwners": [
+        "NortonLifeLock",
+        "gendigital"
+      ]
+    },
+    {
+      "brand": "McAfee",
+      "aliases": [
+        "mcafee"
+      ],
+      "officialOwners": [
+        "mcafee"
+      ]
+    },
+    {
+      "brand": "Bitdefender",
+      "aliases": [
+        "bitdefender"
+      ],
+      "officialOwners": [
+        "bitdefender"
+      ]
+    },
+    {
+      "brand": "Avast",
+      "aliases": [
+        "avast"
+      ],
+      "officialOwners": [
+        "avast"
+      ]
+    },
+    {
+      "brand": "AVG",
+      "aliases": [
+        "avg antivirus",
+        "avg internet security",
+        "avg"
+      ],
+      "officialOwners": [
+        "avast"
+      ]
+    },
+    {
+      "brand": "ESET",
+      "aliases": [
+        "eset",
+        "eset nod32",
+        "nod32"
+      ],
+      "officialOwners": [
+        "eset"
+      ]
+    },
+    {
+      "brand": "Malwarebytes",
+      "aliases": [
+        "malwarebytes"
+      ],
+      "officialOwners": [
+        "malwarebytes"
+      ]
+    },
+    {
+      "brand": "Avira",
+      "aliases": [
+        "avira"
+      ],
+      "officialOwners": [
+        "avira"
+      ]
+    },
+    {
+      "brand": "Sophos",
+      "aliases": [
+        "sophos home",
+        "sophos antivirus"
+      ],
+      "officialOwners": [
+        "sophos"
+      ]
+    },
+    {
+      "brand": "Trend Micro",
+      "aliases": [
+        "trend micro",
+        "trendmicro"
+      ],
+      "officialOwners": [
+        "trendmicro"
+      ]
+    },
+    {
+      "brand": "Webroot",
+      "aliases": [
+        "webroot"
+      ],
+      "officialOwners": [
+        "webroot"
+      ]
+    },
+    {
+      "brand": "1Password",
+      "aliases": [
+        "1password",
+        "one password"
+      ],
+      "officialOwners": [
+        "1password",
+        "agilebits"
+      ]
+    },
+    {
+      "brand": "Bitwarden",
+      "aliases": [
+        "bitwarden",
+        "bit warden"
+      ],
+      "officialOwners": [
+        "bitwarden"
+      ]
+    },
+    {
+      "brand": "LastPass",
+      "aliases": [
+        "lastpass"
+      ],
+      "officialOwners": [
+        "lastpass"
+      ]
+    },
+    {
+      "brand": "Dashlane",
+      "aliases": [
+        "dashlane"
+      ],
+      "officialOwners": [
+        "dashlane"
+      ]
+    },
+    {
+      "brand": "Keeper",
+      "aliases": [
+        "keeper password manager",
+        "keeper security"
+      ],
+      "officialOwners": [
+        "Keeper-Security"
+      ]
+    },
+    {
+      "brand": "NordVPN",
+      "aliases": [
+        "nordvpn",
+        "nord vpn",
+        "nordpass",
+        "nordlocker"
+      ],
+      "officialOwners": [
+        "NordSecurity"
+      ]
+    },
+    {
+      "brand": "ExpressVPN",
+      "aliases": [
+        "expressvpn",
+        "express vpn"
+      ],
+      "officialOwners": [
+        "expressvpn"
+      ]
+    },
+    {
+      "brand": "Surfshark",
+      "aliases": [
+        "surfshark"
+      ],
+      "officialOwners": [
+        "surfshark"
+      ]
+    },
+    {
+      "brand": "Proton VPN",
+      "aliases": [
+        "protonvpn",
+        "proton vpn",
+        "proton pass"
+      ],
+      "officialOwners": [
+        "ProtonVPN",
+        "ProtonMail",
+        "protonpass"
+      ]
+    },
+    {
+      "brand": "CyberGhost",
+      "aliases": [
+        "cyberghost",
+        "cyber ghost vpn"
+      ],
+      "officialOwners": [
+        "cyberghostvpn"
+      ]
+    },
+    {
+      "brand": "Private Internet Access",
+      "aliases": [
+        "private internet access",
+        "pia vpn"
+      ],
+      "officialOwners": [
+        "pia-foss"
+      ]
+    },
+    {
+      "brand": "Hotspot Shield",
+      "aliases": [
+        "hotspot shield"
+      ],
+      "officialOwners": []
+    },
+    {
+      "brand": "Ghidra",
+      "aliases": [
+        "ghidra",
+        "nsa ghidra"
+      ],
+      "officialOwners": [
+        "NationalSecurityAgency"
+      ]
+    },
+    {
+      "brand": "IDA Pro",
+      "aliases": [
+        "ida pro",
+        "hex rays ida",
+        "idapro"
+      ],
+      "officialOwners": [
+        "HexRaysSA"
+      ]
+    },
+    {
+      "brand": "Binary Ninja",
+      "aliases": [
+        "binary ninja",
+        "binaryninja"
+      ],
+      "officialOwners": [
+        "Vector35"
+      ]
+    },
+    {
+      "brand": "Burp Suite",
+      "aliases": [
+        "burp suite",
+        "burpsuite",
+        "burp"
+      ],
+      "officialOwners": [
+        "PortSwigger"
+      ]
+    },
+    {
+      "brand": "Splunk",
+      "aliases": [
+        "splunk"
+      ],
+      "officialOwners": [
+        "splunk"
+      ]
+    },
+    {
+      "brand": "Maltego",
+      "aliases": [
+        "maltego"
+      ],
+      "officialOwners": [
+        "MaltegoTech"
+      ]
+    },
+    {
+      "brand": "Nessus",
+      "aliases": [
+        "nessus",
+        "tenable nessus"
+      ],
+      "officialOwners": [
+        "tenable"
+      ]
+    },
+    {
+      "brand": "Cobalt Strike",
+      "aliases": [
+        "cobalt strike",
+        "cobaltstrike"
+      ],
+      "officialOwners": []
+    },
+    {
+      "brand": "Acunetix",
+      "aliases": [
+        "acunetix"
+      ],
+      "officialOwners": []
+    },
+    {
+      "brand": "JMP Pro",
+      "aliases": [
+        "jmp pro"
+      ],
+      "officialOwners": [
+        "sassoftware"
+      ]
+    },
+    {
+      "brand": "Adobe",
+      "aliases": [
+        "adobe photoshop",
+        "photoshop",
+        "adobe premiere",
+        "premiere pro",
+        "after effects",
+        "adobe illustrator",
+        "adobe acrobat",
+        "acrobat pro",
+        "lightroom"
+      ],
+      "officialOwners": [
+        "adobe"
+      ]
+    },
+    {
+      "brand": "Autodesk",
+      "aliases": [
+        "autocad",
+        "autodesk",
+        "3ds max",
+        "revit",
+        "fusion 360"
+      ],
+      "officialOwners": [
+        "autodesk"
+      ]
+    },
+    {
+      "brand": "SolidWorks",
+      "aliases": [
+        "solidworks"
+      ],
+      "officialOwners": []
+    },
+    {
+      "brand": "MATLAB",
+      "aliases": [
+        "matlab"
+      ],
+      "officialOwners": [
+        "mathworks"
+      ]
+    },
+    {
+      "brand": "CorelDRAW",
+      "aliases": [
+        "coreldraw",
+        "corel draw"
+      ],
+      "officialOwners": []
+    },
+    {
+      "brand": "FL Studio",
+      "aliases": [
+        "fl studio",
+        "flstudio"
+      ],
+      "officialOwners": []
+    },
+    {
+      "brand": "Ableton",
+      "aliases": [
+        "ableton",
+        "ableton live"
+      ],
+      "officialOwners": [
+        "Ableton"
+      ]
+    },
+    {
+      "brand": "Camtasia",
+      "aliases": [
+        "camtasia"
+      ],
+      "officialOwners": []
+    },
+    {
+      "brand": "Wondershare",
+      "aliases": [
+        "wondershare",
+        "filmora"
+      ],
+      "officialOwners": []
+    },
+    {
+      "brand": "WinRAR",
+      "aliases": [
+        "winrar"
+      ],
+      "officialOwners": []
+    },
+    {
+      "brand": "Internet Download Manager",
+      "aliases": [
+        "internet download manager",
+        "idm"
+      ],
+      "officialOwners": []
+    },
+    {
+      "brand": "CCleaner",
+      "aliases": [
+        "ccleaner"
+      ],
+      "officialOwners": []
+    },
+    {
+      "brand": "IObit",
+      "aliases": [
+        "iobit",
+        "driver booster",
+        "advanced systemcare"
+      ],
+      "officialOwners": []
+    },
+    {
+      "brand": "Revo Uninstaller",
+      "aliases": [
+        "revo uninstaller"
+      ],
+      "officialOwners": []
+    },
+    {
+      "brand": "VMware Workstation",
+      "aliases": [
+        "vmware workstation"
+      ],
+      "officialOwners": [
+        "vmware"
+      ]
+    },
+    {
+      "brand": "Parallels Desktop",
+      "aliases": [
+        "parallels desktop"
+      ],
+      "officialOwners": [
+        "parallels"
+      ]
+    },
+    {
+      "brand": "Microsoft Office",
+      "aliases": [
+        "microsoft office",
+        "office 365",
+        "office 2021",
+        "office 2024",
+        "microsoft 365"
+      ],
+      "officialOwners": [
+        "microsoft",
+        "OfficeDev"
+      ]
+    },
+    {
+      "brand": "Comodo",
+      "aliases": [
+        "comodo"
+      ],
+      "officialOwners": [
+        "comodo"
+      ]
+    },
+    {
+      "brand": "F-Secure",
+      "aliases": [
+        "f secure",
+        "fsecure"
+      ],
+      "officialOwners": [
+        "F-Secure"
+      ]
+    },
+    {
+      "brand": "ZoneAlarm",
+      "aliases": [
+        "zonealarm",
+        "zone alarm"
+      ],
+      "officialOwners": []
+    },
+    {
+      "brand": "Devolutions",
+      "aliases": [
+        "devolutions",
+        "devolutions password hub",
+        "remote desktop manager"
+      ],
+      "officialOwners": [
+        "Devolutions"
+      ]
+    },
+    {
+      "brand": "Sticky Password",
+      "aliases": [
+        "sticky password"
+      ],
+      "officialOwners": []
+    },
+    {
+      "brand": "Sygate",
+      "aliases": [
+        "sygate"
+      ],
+      "officialOwners": []
+    },
+    {
+      "brand": "ReviverSoft",
+      "aliases": [
+        "reviversoft",
+        "security reviver"
+      ],
+      "officialOwners": []
+    },
+    {
+      "brand": "Cerbero Suite",
+      "aliases": [
+        "cerbero suite"
+      ],
+      "officialOwners": []
+    },
+    {
+      "brand": "Hex-Rays IDA Free",
+      "aliases": [
+        "ida free"
+      ],
+      "officialOwners": [
+        "HexRaysSA"
+      ]
+    }
+  ]
+}

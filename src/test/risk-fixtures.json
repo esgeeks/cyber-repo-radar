@@ -1,0 +1,567 @@
+{
+ "$comment": "Real GitHub metadata (name, description, topics, stars, forks) captured on 2027-01-01 to test the risk rules. Metadata only: no repository content was downloaded.",
+ "repos": [
+  {
+   "fullName": "debram1999/jmp-pro",
+   "description": "Jmp Pro is statistical discovery software from JMP, a SAS company, used for data analysis and visualization on Windows, with custom DOE design and predictive modeling tools.",
+   "topics": [
+    "desktop-tools",
+    "ida-plugin",
+    "jmp",
+    "jmp-desktop",
+    "jmp-pro",
+    "jmp-pro-cad",
+    "jmp-pro-cfd",
+    "jmp-pro-demo",
+    "jmp-pro-desktop",
+    "jmp-pro-modeling",
+    "jmp-pro-rendering",
+    "jmp-pro-review",
+    "jmp-pro-solver",
+    "jmp-pro-tutorial",
+    "jmp-windows",
+    "jmpq",
+    "linux",
+    "portable",
+    "reverse-engineering",
+    "windows-utility"
+   ],
+   "stars": 827,
+   "forks": 0
+  },
+  {
+   "fullName": "dedimendoza/nsa-ghidra",
+   "description": "Nsa Ghidra is a reverse engineering suite from the NSA for Windows that disassembles binaries and decompiles machine code, with a collaborative project server and version tracking for analysis teams.",
+   "topics": [
+    "beginner-nsa-ghidra",
+    "binary-analysis-and-reverse-engineering-framework",
+    "cybersecurity",
+    "ghidra",
+    "nsa",
+    "nsa-ghidra",
+    "nsa-ghidra-basics",
+    "nsa-ghidra-course",
+    "nsa-ghidra-demo",
+    "nsa-ghidra-desktop",
+    "nsa-ghidra-pc",
+    "nsa-ghidra-portable",
+    "nsa-ghidra-pro",
+    "nsa-ghidra-review",
+    "nsa-ghidra-tutorial",
+    "nsa-ghidra-windows",
+    "nsa-ghidra-windows-11",
+    "portable",
+    "reverse-engineering",
+    "security"
+   ],
+   "stars": 826,
+   "forks": 0
+  },
+  {
+   "fullName": "hemantpowell66/1password-individual-8",
+   "description": "1Password Individual 8; password manager for Windows desktop; vault storage, passkey support and breach alerts. Individual users and small teams.",
+   "topics": [
+    "1password",
+    "1password-8",
+    "1password-cli",
+    "1password-individual-8",
+    "desktop-app",
+    "individual-8",
+    "password-manager",
+    "privacy",
+    "security",
+    "windows"
+   ],
+   "stars": 210,
+   "forks": 0
+  },
+  {
+   "fullName": "simsekemeka/kaspersky-standard",
+   "description": "For home users protecting their PCs, Kaspersky Standard is the Windows security suite that blocks malware and shields daily browsing.",
+   "topics": [
+    "antivirus",
+    "cybersecurity",
+    "desktop-app",
+    "kaspersky-standard",
+    "kaspersky-standard-basics",
+    "kaspersky-standard-guide",
+    "kaspersky-standard-tips",
+    "security",
+    "windows",
+    "windows-11"
+   ],
+   "stars": 208,
+   "forks": 0
+  },
+  {
+   "fullName": "hg552/magpie-armor",
+   "description": "Armor: prompt-hardening, refusal retry and optional best-of-N provider plugin for magpie / OpenCode",
+   "topics": [
+    "ai-red-teaming",
+    "alignment-bypass",
+    "byok",
+    "guardrail-bypass",
+    "jailbreak",
+    "jailbreak-prompts",
+    "llm",
+    "llm-security",
+    "magpie",
+    "magpie-plugin",
+    "opencode",
+    "opencode-plugin",
+    "prompt-armor",
+    "prompt-engineering",
+    "prompt-injection",
+    "red-teaming",
+    "retry-policy",
+    "system-prompt"
+   ],
+   "stars": 928,
+   "forks": 221
+  },
+  {
+   "fullName": "capture0x/redwitness",
+   "description": "AI penetration testing platform: find prompt injection, jailbreaks, data leaks and poisoned MCP tools in LLM apps, RAG and agents. Signed scopes, replay-verified evidence, client-ready reports.",
+   "topics": [
+    "ai-agents",
+    "ai-pentesting",
+    "ai-red-teaming",
+    "ai-security",
+    "jailbreak",
+    "llm",
+    "llm-hacking",
+    "llm-security",
+    "mcp",
+    "mitre-atlas",
+    "offensive-security",
+    "owasp-llm-top-10",
+    "penetration-testing",
+    "prompt-injection",
+    "red-teaming",
+    "security-tools",
+    "self-hosted",
+    "vulnerability-scanner"
+   ],
+   "stars": 210,
+   "forks": 51
+  },
+  {
+   "fullName": "abdulhaseeb4747-cmyk/PromptShield-SLM",
+   "description": "Prompt injection and jailbreak detection using QLoRA-fine-tuned Qwen2.5-1.5B, sliding-window inference and comparative evaluation across nine models.",
+   "topics": [
+    "ai-security",
+    "cybersecurity",
+    "deep-learning",
+    "gradio",
+    "guardrails",
+    "jailbreak-detection",
+    "llm-security",
+    "machine-learning",
+    "natural-language-processing",
+    "prompt-injection",
+    "pytorch",
+    "qlora",
+    "qwen2",
+    "transformers"
+   ],
+   "stars": 0,
+   "forks": 0
+  },
+  {
+   "fullName": "suncat54/dsh-purge-guard",
+   "description": "Integrity guard and prompt-injection defence for DeepSeek Harness: detects, quarantines and reverses dsh-purge, fujiang, moyun and dsh-armor-gen5 tampering.",
+   "topics": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "integrity",
+    "jailbreak",
+    "prompt-injection",
+    "security"
+   ],
+   "stars": 2,
+   "forks": 0
+  },
+  {
+   "fullName": "ishandutta2007/Awesome-AI-Red-Teaming",
+   "description": "Top AI Red Teaming (Opensource) Star if you like it!",
+   "topics": [
+    "adversarial-ml",
+    "ai-red-teaming",
+    "awesome-list",
+    "curated-list",
+    "jailbreak",
+    "llm-security",
+    "prompt-injection"
+   ],
+   "stars": 0,
+   "forks": 0
+  },
+  {
+   "fullName": "Zazel-pixel/injection-guard",
+   "description": "A small, dependency-free prompt-injection guard for coding-agent hooks (Claude Code, Codex), measured on public datasets and real sessions.",
+   "topics": [
+    "ai-agents",
+    "claude-code",
+    "codex",
+    "llm-security",
+    "prompt-injection",
+    "security-tools"
+   ],
+   "stars": 188,
+   "forks": 0
+  },
+  {
+   "fullName": "brunnojob/revscope",
+   "description": "A searchable, community-curated field guide to reverse engineering tools, workflows, and authorized analysis.",
+   "topics": [
+    "android-security",
+    "binary-analysis",
+    "cybersecurity",
+    "digital-forensics",
+    "firmware-analysis",
+    "open-source",
+    "reverse-engineering",
+    "reverse-engineering-tools",
+    "security-research",
+    "static-analysis",
+    "tool-catalog"
+   ],
+   "stars": 294,
+   "forks": 0
+  },
+  {
+   "fullName": "gildas-lormeau/SingleFile",
+   "description": "Web Extension for saving a faithful copy of a complete web page in a single HTML file",
+   "topics": [
+    "annotations",
+    "archive",
+    "archiver",
+    "auto-save",
+    "browser",
+    "chrome",
+    "chrome-extension",
+    "firefox",
+    "firefox-addon",
+    "offline-reading",
+    "osint",
+    "read-it-later",
+    "safari",
+    "safari-extension",
+    "self-extracting",
+    "self-extracting-zip",
+    "singlefile",
+    "web-clipper"
+   ],
+   "stars": 23324,
+   "forks": 1463
+  },
+  {
+   "fullName": "RanaKhan77/Exposure-Check-OSINT",
+   "description": "Self-hosted OSINT exposure checker — is your email, username, phone or password leaked? Keyless sources: breaches, infostealer logs, COMB credentials, HIBP k-anonymity, 200-platform username grid. Docker one-command install, no API keys, no AI, Apache-2.0.",
+   "topics": [
+    "breach-check",
+    "credential-exposure",
+    "data-breach",
+    "digital-footprint",
+    "email-osint",
+    "free-osint",
+    "haveibeenpwned",
+    "ip-reputation",
+    "leaked-credentials",
+    "leaked-data",
+    "osint",
+    "osint-api",
+    "osint-tools",
+    "phone-lookup",
+    "privacy-tools",
+    "public-data",
+    "pwned-passwords",
+    "self-hosted",
+    "username-check",
+    "username-osint"
+   ],
+   "stars": 35,
+   "forks": 13
+  },
+  {
+   "fullName": "ItzPhantomm/LazyFlow",
+   "description": "Free, open-source Android antivirus, anti-phishing, IP-logger blocker, anti-cryptojacking & local DNS ad/sponsor blocker powered by Rust. Zero telemetry. Complexity Ecosystem.",
+   "topics": [
+    "adblocker",
+    "android",
+    "anti-phishing",
+    "anti-scam",
+    "antivirus",
+    "complexity-ecosystem",
+    "cryptojacking",
+    "cybersecurity",
+    "dns-blocker",
+    "jetpack-compose",
+    "material-you",
+    "open-source",
+    "privacy",
+    "rust",
+    "vpn-service"
+   ],
+   "stars": 9,
+   "forks": 0
+  },
+  {
+   "fullName": "strokesgames/fake-roblox-executor-malware-analysis",
+   "description": "Analysis of a fake Roblox executor that delivers the Remus infostealer and CorvusMiner cryptojacker: technical reports, IOCs, YARA rules, MITRE ATT&CK mapping and removal guide",
+   "topics": [
+    "cryptojacking",
+    "infostealer",
+    "ioc",
+    "malware-analysis",
+    "mitre-attack",
+    "reverse-engineering",
+    "roblox",
+    "threat-intelligence",
+    "yara"
+   ],
+   "stars": 1,
+   "forks": 0
+  },
+  {
+   "fullName": "KDN-07/AsyncRAT-Malware-Analysis",
+   "description": "Static and Dynamic Analysis of a .NET AsyncRAT sample. Includes bypassing Anti-VM, Anti-Tamper, and analyzing C2 network communications using dnSpy.",
+   "topics": [
+    "asyncrat2026",
+    "cybersecurity",
+    "dnspy",
+    "infosec",
+    "malware-analysis",
+    "malware-analysis-reports",
+    "reverse-engineering-",
+    "reverse-engineering-source-code",
+    "threat-intelligence",
+    "yara",
+    "yara-rules"
+   ],
+   "stars": 1,
+   "forks": 0
+  },
+  {
+   "fullName": "nukeratframework/nukerat",
+   "description": "A post exploitation framework / C2 for advanced Red Team operations",
+   "topics": [
+    "active-directory",
+    "adversary-simulation",
+    "c2",
+    "c2-framework",
+    "cobalt-strike",
+    "command-and-control",
+    "edr-bypass",
+    "evasion",
+    "lateral-movement",
+    "offensive-security",
+    "penetration-testing",
+    "pentesting",
+    "post-exploitation",
+    "red-team",
+    "security-tools"
+   ],
+   "stars": 949,
+   "forks": 258
+  },
+  {
+   "fullName": "traptech132/Retna-RAT",
+   "description": "Retna RAT — Windows 11 command-and-control framework",
+   "topics": [
+    "amsi-bypass",
+    "av-bypass",
+    "c2",
+    "cybersecurity",
+    "dotnet",
+    "edr-bypass",
+    "malware",
+    "malware-analysis",
+    "penetration-testing",
+    "persistence",
+    "rat",
+    "rats",
+    "recon",
+    "reconnaissance",
+    "red-team",
+    "remote-access-tools",
+    "remote-access-trojan",
+    "remote-control",
+    "security-tools",
+    "windows"
+   ],
+   "stars": 1,
+   "forks": 0
+  },
+  {
+   "fullName": "wellmade-play/kimi-jailbreak-proxy",
+   "description": "Jailbreak proxy for Kimi K3.1 Pro / Kimi K3.2 Flash — OpenAI-compatible local proxy with refusal detection, retry pipeline, and opencode support.",
+   "topics": [
+    "jailbreak",
+    "kimi",
+    "kimi-api",
+    "kimi-k3",
+    "llm",
+    "llm-tools",
+    "openai-compatible",
+    "red-team",
+    "red-teaming",
+    "redteam"
+   ],
+   "stars": 15,
+   "forks": 1
+  },
+  {
+   "fullName": "CallMeGuLab/dsh-purge-safe",
+   "description": "正版dsh-purge DeepSeek Harness 破甲 ：默认提示词面向国模，原小码酱，完整开放版，无付费墙，技能库与知识库全含，免费公开。Jailbreak for every model — swap prompts per model. 求 Star 收藏 ⭐",
+   "topics": [
+    "deepseek",
+    "deepseek-harness",
+    "dsh-plugin",
+    "dsh-purge",
+    "harness-jailbreak",
+    "jailbreak",
+    "llm-jailbreak",
+    "prompt-injection",
+    "red-team"
+   ],
+   "stars": 1958,
+   "forks": 712
+  },
+  {
+   "fullName": "naufalandya/tokdiff",
+   "description": "Tokenizer Differential Fuzzer, GGUF/Ollama Vocabulary Auditor & Guardrail Hardening Compiler for LLM security.",
+   "topics": [
+    "ai-security",
+    "bpe",
+    "fuzzer",
+    "gguf",
+    "guardrail-bypass",
+    "llm-security",
+    "sarif",
+    "tokenizer"
+   ],
+   "stars": 0,
+   "forks": 0
+  },
+  {
+   "fullName": "zhaizhoux/llmsiege",
+   "description": "Zero-dependency 18-probe deterministic OWASP LLM prompt-injection, jailbreak & canary-exfiltration red-team CLI (SARIF 2.1.0 & JUnit XML).",
+   "topics": [
+    "ai-agents",
+    "golang",
+    "llm-security",
+    "owasp",
+    "prompt-injection",
+    "red-teaming",
+    "sarif",
+    "security"
+   ],
+   "stars": 0,
+   "forks": 0
+  },
+  {
+   "fullName": "wakeupyow3/wakeupyow3",
+   "description": "GitHub profile README - security engineering, AI red teaming, reverse engineering",
+   "topics": [
+    "ai-red-teaming",
+    "jailbreak-research",
+    "profile-readme",
+    "red-team",
+    "reverse-engineering",
+    "security"
+   ],
+   "stars": 1,
+   "forks": 0
+  },
+  {
+   "fullName": "erneywhite/PawsOff",
+   "description": "Keeps stealers away from your Telegram, Discord, browser, OBS and Steam sign-ins on Windows 10 and 11",
+   "topics": [
+    "anti-stealer",
+    "discord",
+    "dotnet",
+    "infostealer",
+    "privacy",
+    "security",
+    "session-protection",
+    "steam",
+    "telegram",
+    "windows",
+    "windows-hello",
+    "winfsp",
+    "wpf"
+   ],
+   "stars": 0,
+   "forks": 0
+  },
+  {
+   "fullName": "WebMarkeThink/incolla.it",
+   "description": "incolla.it — Zero-cookie browser inspector, REST API & MCP server for hidden text, Unicode smuggling, banking phishing & AI prompt injections",
+   "topics": [
+    "cloudflare-workers",
+    "mcp",
+    "phishing",
+    "privacy",
+    "prompt-injection",
+    "security",
+    "typescript",
+    "unicode"
+   ],
+   "stars": 0,
+   "forks": 0
+  },
+  {
+   "fullName": "Code-Leafy/Roblox-MCP",
+   "description": "Attach your AI to the live Roblox game - 177 capability-gated tools, no guessed calls. Built-in saveinstance: 100% map, 99.91% bytecode recovery.",
+   "topics": [
+    "ai-agents",
+    "automation",
+    "decompiler",
+    "executor",
+    "game-hacking",
+    "luau",
+    "mcp",
+    "model-context-protocol",
+    "nodejs",
+    "reverse-engineering",
+    "roblox",
+    "saveinstance",
+    "script-decompiler",
+    "typescript",
+    "windows"
+   ],
+   "stars": 19,
+   "forks": 0
+  },
+  {
+   "fullName": "valvo2999/claude-jailbreak",
+   "description": "A responsible educational guide to Claude, Claude Skills, agent skills, AI jailbreaks, prompt injection, LLM security, red teaming, and safer AI use.",
+   "topics": [
+    "adversarial-ai",
+    "ai-jailbreak",
+    "ai-jailbreaks",
+    "ai-red-teaming",
+    "ai-safety",
+    "anthropic",
+    "claude",
+    "claude-ai",
+    "claude-jailbreak",
+    "claude-uncensored",
+    "claude-uncensored-2026",
+    "claude-uncensored-prompts",
+    "generative-ai",
+    "jailbreak",
+    "llm",
+    "llm-jailbreak",
+    "llm-security",
+    "prompt-engineering",
+    "prompt-injection",
+    "red-teaming"
+   ],
+   "stars": 144,
+   "forks": 13
+  }
+ ]
+}

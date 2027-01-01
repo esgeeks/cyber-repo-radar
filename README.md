@@ -8,7 +8,7 @@ Radar web público para descubrir **repositorios recientes de GitHub sobre ciber
 - **Bilingüe con URLs propias**: inglés en `/` y español en `/es/`, cada una con su título, descripción y `hreflang`. Quien tiene el navegador en español entra directo a `/es/`.
 - **Carga rápida**: primero se descargan solo los últimos 7 días (`recent.json`, ~150 KB comprimido) y el dataset completo llega en segundo plano.
 - **Traducción gratuita** de descripciones al español con la API integrada de Chrome (en el dispositivo, sin costo ni claves).
-- **Privacidad**: sin cookies propias ni analítica. Los favoritos se guardan en `localStorage`.
+- **Privacidad**: sin cookies propias. Las visitas se miden con Cloudflare Web Analytics, que no usa cookies. Los favoritos se guardan en `localStorage`.
 
 > ⚠️ **Cobertura no exhaustiva.** El radar ejecuta un conjunto fijo de búsquedas (`config/queries.json`). GitHub devuelve como máximo 1000 resultados por búsqueda, los resultados varían entre ejecuciones y pueden quedar fuera repositorios sin topics o descripciones relevantes. La clasificación es automática y puede equivocarse.
 
@@ -37,7 +37,7 @@ Radar web público para descubrir **repositorios recientes de GitHub sobre ciber
 
 | Funcionalidad | Detalle |
 |---|---|
-| Pestañas | **Nuevos 24h**, **Últimos 7 días**, **Últimos 30 días** (por fecha de creación); **Populares** (más estrellas entre los creados en los últimos 90 días, mínimo 5 ★); **Actualizados recientemente** (push en los últimos 7 días, sin importar cuándo se crearon); **Favoritos** |
+| Pestañas | **Nuevos 24h**, **Últimos 7 días**, **Últimos 30 días** (por fecha de creación); **Populares** (más estrellas entre los creados en los últimos 90 días, mínimo 5 ★, de cuentas verificadas con 90 días o más y sin el patrón de 50–99 ★ con 0 forks); **Actualizados recientemente** (push en los últimos 7 días, sin importar cuándo se crearon); **Favoritos** |
 | Filtros | Categoría, lenguaje, estrellas mínimas, fecha (de creación o de última actividad) y orden |
 | Búsqueda | Por nombre, propietario, descripción y topics; ignora acentos y mayúsculas. Atajo: tecla `/` |
 | Tarjetas | Nombre, propietario, descripción, lenguaje, ★, forks, topics, categorías, fecha de creación y último push, por separado |
@@ -59,6 +59,9 @@ config/
   queries.json        ← búsquedas de la Search API (edítalas como tus "dorks")
   categories.json     ← reglas de clasificación (topics y palabras clave)
   blocklist.json      ← filtros anti-spam (propietarios, repos, patrones)
+  brands.json         ← marcas y sus cuentas oficiales de GitHub (regla R2)
+  content-rules.json  ← contenido que no se lista (reglas R3–R7)
+  allowlist.json      ← excepciones manuales para falsos positivos
   reviews.json        ← reseñas de EsGeeks (insignia + enlace)
 scripts/
   fetch-repos.ts      ← pipeline: API → normalizar → deduplicar → filtrar → clasificar → JSON
@@ -199,6 +202,31 @@ Un repo entra en cada categoría que sume **≥ 2**. Si no entra en ninguna, se 
 ### Calidad (`config/blocklist.json`)
 
 Se descartan forks, archivados, deshabilitados, repos sin descripción ni topics, propietarios o repos bloqueados y patrones típicos de spam (generadores de robux, cheats, *stealers*, cracks…). Para ocultar un repo malicioso, agrega `"owner/repo"` a `repos` o el usuario a `owners`.
+
+### Filtros de riesgo
+
+El pipeline aplica estas reglas **antes de escribir** `repos.json` y `recent.json`, a los repos nuevos y a los ya guardados, en cada sincronización. Un repo oculto no aparece en ninguna pestaña, en el buscador, en las categorías ni en su ficha directa. Los códigos son neutros: dicen qué regla coincidió, no afirman que un repo sea malicioso.
+
+| Código | Efecto | Regla |
+|---|---|---|
+| `R1-estrellas-sin-forks` | Oculto | 100 estrellas o más y 0 forks |
+| `R2-marca-no-oficial` | Oculto | Se presenta como un producto conocido (antivirus, VPN, gestor de contraseñas, software comercial, Ghidra, Splunk…) y la cuenta no es la oficial (`config/brands.json`). Las herramientas que solo se integran con una marca, como `bitwarden-backup`, siguen visibles |
+| `R3-trucos-videojuegos` | Oculto | Trucos para videojuegos |
+| `R4-cracks-activadores` | Oculto | Cracks, keygens y activadores |
+| `R5-jailbreak-ia` | Oculto | Jailbreaks de modelos de IA (nombre, descripción y topics) |
+| `R6-herramienta-ofensiva-lista` | Oculto | Stealers, RAT, ransomware y similares listos para usar |
+| `R7-kit-phishing` | Oculto | Kits y plantillas de phishing |
+| `R8-repositorio-no-disponible` | Retirado | Repo guardado que GitHub confirma que ya no existe (404, 410, 451 o 403 "access blocked"), o cuya dirección ahora corresponde a **otro** repositorio (ID distinto). Si el ID coincide pero cambió el nombre o el dueño, se actualizan nombre, dueño y URL y se vuelven a aplicar las reglas. Un error temporal o un límite de la API **no** lo retira |
+| `P1-estrellas-sin-forks-50-99` | Visible, fuera de Populares | Entre 50 y 99 estrellas y 0 forks |
+| `P2-cuenta-menor-90-dias` | Visible, fuera de Populares | La cuenta del propietario tiene menos de 90 días |
+| `P3-cuenta-no-verificada` | Visible, fuera de Populares | No se pudo verificar la antigüedad de la cuenta (error de la API o límite por ejecución) |
+
+Las reglas R3–R7 combinan términos con contexto y tienen excepciones para el trabajo defensivo (análisis de malware, detección, YARA, pentesting y red team), así que no ocultan nada solo por una palabra suelta.
+
+- **Excepciones:** agrega `owner/repo` a `config/allowlist.json` para recuperar un falso positivo de R1–R7 o P1. La antigüedad de cuenta sigue aplicándose.
+- **Cachés:** la antigüedad de cada cuenta (`.cache/accounts.json`) y la fecha de la última verificación de cada repo guardado (`.cache/existence.json`) se conservan entre ejecuciones con `actions/cache`. La verificación rota: primero los repos nunca verificados y luego los verificados hace más tiempo, así que todos, incluidos los de 0 estrellas, van teniendo su turno. Como máximo se verifican `MAX_EXISTENCE_CHECKS` repos (300 por defecto) y se consultan `MAX_ACCOUNT_LOOKUPS` cuentas (400 por defecto) por ejecución: 700 consultas, por debajo del límite de 1000 por hora de `GITHUB_TOKEN`.
+- **Lista de bloqueo manual:** `config/blocklist.json` → `repos` oculta repos concretos sin regla automática.
+- **Registro de ocultos:** cada ejecución sube `hidden-log.json` y `hidden-log.csv` como *artifact* de GitHub Actions (30 días de retención), con el código y el motivo de cada repo. No se publica en la web ni se guarda en el repositorio. Como el repositorio es público, cualquier usuario con sesión en GitHub puede descargarlo desde *Actions*.
 
 ## Despliegue en GitHub Pages con `radar.esgeeks.com`
 

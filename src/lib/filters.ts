@@ -54,7 +54,8 @@ export function inTab(repo: Repo, tab: TabId, now: number, favorites: ReadonlySe
     case 'month':
       return ageMs(repo.createdAt, now) <= 30 * DAY;
     case 'popular':
-      return ageMs(repo.createdAt, now) <= POPULAR_WINDOW_DAYS * DAY && repo.stars >= POPULAR_MIN_STARS;
+      // popularEligible is set by the data pipeline (account age, stars without forks); absent means not eligible.
+      return repo.popularEligible === true && ageMs(repo.createdAt, now) <= POPULAR_WINDOW_DAYS * DAY && repo.stars >= POPULAR_MIN_STARS;
     case 'updated':
       return ageMs(repo.pushedAt, now) <= 7 * DAY;
     case 'favorites':

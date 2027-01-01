@@ -154,7 +154,7 @@ const en = {
   privacy: {
     title: 'Privacy policy',
     paragraphs: [
-      'This site does not use accounts, does not set its own cookies and does not use analytics.',
+      'This site does not use accounts and does not set its own cookies.',
       'Your favorites and language preference are stored only in your browser (localStorage). They never leave your device; you can delete them by clearing your browser data.',
       'The site is a static website hosted on GitHub Pages. GitHub may process technical data such as your IP address to serve the pages, as described in the GitHub Privacy Statement.',
       'If advertising is enabled in the future (for example Google AdSense), Google and its partners may use cookies to show and measure ads. This policy will be updated and, where required by law, you will be asked for consent first.',
@@ -162,7 +162,7 @@ const en = {
     ],
     analytics:
       'We use Cloudflare Web Analytics to count visits. It does not use cookies or fingerprinting and does not track you across sites; it only collects aggregated data such as pages viewed, country and browser type.',
-    updated: 'Last updated: November 2026',
+    updated: 'Last updated: January 2027',
   },
   categories: {
     cybersecurity: 'Cybersecurity',

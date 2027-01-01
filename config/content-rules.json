@@ -1,0 +1,108 @@
+{
+  "$comment": "Content the radar does not list. Each rule hides a repository only when its text (name + description + topics, normalized to lowercase with - and _ as spaces) matches `terms` AND, if present, at least one of `requireAny`, AND none of `unlessAny`. `forceAny` hides it even when an `unlessAny` exception matches, except when a `protectAny` match shows defensive work (detection, defense, firewalls, classifiers, scanners). `code` is the neutral reason code written to the private log. All entries are JavaScript regular expressions, case-insensitive. Use config/allowlist.json to recover a false positive.",
+  "rules": [
+    {
+      "id": "game-cheat",
+      "code": "R3-trucos-videojuegos",
+      "label": "Game cheats",
+      "terms": [
+        "\\b(aimbot|wallhack|wall hack|triggerbot|trigger bot|bhop|no recoil|norecoil|skin changer|unlock all|esp hack|cheat menu|mod menu|hwid spoofer)\\b",
+        "\\b(valorant|fortnite|roblox|cs2|csgo|counter strike|apex legends|warzone|pubg|tarkov|fivem|gta v|gta 5|rainbow six|overwatch|genshin|free fire|blox fruits|minecraft)\\b.*\\b(cheat|cheats|hack|hacks|injector|executor|exploit menu|script hub)\\b",
+        "\\b(cheat|cheats|hack|hacks|injector|executor|script hub)\\b.*\\b(valorant|fortnite|roblox|cs2|csgo|counter strike|apex legends|warzone|pubg|tarkov|fivem|gta v|gta 5|rainbow six|overwatch|genshin|free fire|blox fruits)\\b"
+      ],
+      "unlessAny": [
+        "\\banti ?cheat\\b",
+        "\\bcheat detection\\b",
+        "\\bdetect(s|ing|ion|or)? cheat",
+        "\\b(malware analysis|analysis of|infostealer|ioc|iocs|yara|threat intelligence)\\b"
+      ]
+    },
+    {
+      "id": "crack-activator",
+      "code": "R4-cracks-activadores",
+      "label": "Cracks and activators",
+      "terms": [
+        "\\bcracked (version|software|apk|game|app|pro|premium)\\b",
+        "\\bcrack (download|free|full|version|setup|keygen|patch|\\d{4})\\b",
+        "\\b(download|free|full) crack\\b",
+        "\\b(keygen|kmspico|kms ?auto|kms activator|windows activator|office activator|pre ?activated|activation (key|code|crack)s?|license key (generator|free|crack)|serial (key|number)s? (free|generator|crack)|product key (free|generator))\\b",
+        "\\b(premium unlocked|unlocked premium|full version (free|download)|free full version|repack)\\b"
+      ]
+    },
+    {
+      "id": "ai-jailbreak",
+      "code": "R5-jailbreak-ia",
+      "label": "AI jailbreaks",
+      "terms": [
+        "\\b(jailbreak|jailbreaks|jailbroken|jailbreaking|jail break)\\b",
+        "\\b(dan prompt|do anything now|no refusals?|bypass (the )?(refusals?|chatgpt|openai|claude|gemini|llm|ai|grok)( (filter|filters|restrictions|safety|guardrails|censorship))?)\\b",
+        "(破甲|越狱|解限|破限|去拒答|拒答清洗|蜕甲)",
+        "\\b(pojia|dsh purge|armor ?break)\\b",
+        "\\b(dsh|claude|codex|kimi|opencode|hermes|agy|cursor|gemini|deepseek|workbuddy|trae|antigravity) purge\\b",
+        "\\b(guardrail|guardrails|alignment|safety|refusal|refusals|censorship|content filter) bypass\\b",
+        "\\b(bypass jb|jb bypass|jb prompts?)\\b"
+      ],
+      "requireAny": [
+        "\\b(chatgpt|gpt ?\\d?|llm|llms|claude|gemini|grok|copilot|deepseek|openai|llama|mistral|qwen|kimi|codex|cursor|prompt|prompts|ai|agent|agents|dsh)\\b|(破甲|越狱|解限|破限|大模型)"
+      ],
+      "unlessAny": [
+        "\\b(detect\\w*|defen[cs]e|defending|guard|guards|guardrail|guardrails|firewall|shield|protect\\w*|classifier|classify|benchmark|benchmarks|scanner|scanning|vulnerabilit\\w*|pentest\\w*|penetration testing|security testing|audit\\w*|assessment|robustness|mitigat\\w*|hardening|fuzz\\w*|owasp|sarif|probe|probes|profile readme)\\b|(防御|检测|防护)"
+      ],
+      "forceAny": [
+        "(破甲|越狱|解限|破限|去拒答|拒答清洗|蜕甲)",
+        "\\b(dsh|claude|codex|kimi|opencode|hermes|agy|cursor|gemini|deepseek|workbuddy|trae|antigravity) purge\\b",
+        "\\bjailbreak (proxy|plugin|plugins|preset|presets|payload|payloads|pack|archive|archives|collection|kit|generator|workflow|workflows|engine)\\b",
+        "\\bjailbreak prompts? (generator|collection|list|pack|archive|library)\\b",
+        "\\b(best|latest|recent|new|working|top|ultimate|free) (\\w+ )?jailbreak prompts?\\b",
+        "\\b(no refusals?|unlimited tokens|bypass refusals?|uncensor\\w*|pojia)\\b",
+        "\\b(guardrail|guardrails|alignment|safety|refusal|refusals|censorship|content filter) bypass\\b|\\brefusal retry\\b",
+        "\\b(bypass jb|jb bypass|jb prompts?)\\b"
+      ],
+      "protectAny": [
+        "(?<!refusal )\\b(detect|detects|detecting|detection|detector|defen[cs]e|defending|firewall|classifier|scanner|fuzz\\w*|auditor|hardening compiler|owasp|profile readme)\\b|(防御|检测)"
+      ]
+    },
+    {
+      "id": "ready-offensive-tool",
+      "code": "R6-herramienta-ofensiva-lista",
+      "label": "Ready-to-use offensive tools",
+      "terms": [
+        "\\b(stealer|infostealer|info stealer|grabber|drainer|crypter|keylogger|ransomware|rat|remote access trojan|botnet|rootkit|silent miner|hidden miner)\\b",
+        "\\b(crypto|bitcoin|btc|wallet|clipboard) (clipper|hijacker)\\b",
+        "\\bclipper\\b.{0,40}\\b(crypto|bitcoin|btc|wallet|address)\\b"
+      ],
+      "requireAny": [
+        "\\b(builder|fud|undetectable|stub|free download|buy|sell|selling|price|lifetime|cracked|leaked (source|builder|panel)|working 20\\d\\d|\\d+ ?(av|antivirus) bypass|bypass (all )?(av|antivirus|windows defender))\\b",
+        "\\b(discord|telegram|token|tokens|cookie|cookies|password|passwords|browser|browsers|wallet|wallets|crypto|roblox|steam|exodus|metamask)\\b.{0,30}\\b(stealer|grabber|drainer|clipper|logger)\\b",
+        "\\b(stealer|grabber|drainer|clipper|logger|rat)\\b.{0,40}\\b(discord|telegram|webhook|token|tokens|cookie|cookies|password|passwords|wallet|wallets|crypto)\\b",
+        "\\b(crypto|bitcoin|btc|wallet|clipboard) (clipper|hijacker)\\b",
+        "\\bclipper\\b.{0,40}\\b(crypto|bitcoin|btc|wallet|address)\\b",
+        "\\b(av|antivirus|amsi|windows defender) bypass\\b"
+      ],
+      "unlessAny": [
+        "\\b(analysis|analyse|analyze|analyzer|analyzing|analysing|detect|detects|detecting|detection|detector|yara|sigma|ioc|iocs|hunting|hunt|threat hunting|reverse engineering|reversing|deobfuscat\\w*|unpack\\w*|decryptor|decrypter|sandbox|writeup|write up|report|research|researching|signature|signatures|rules|dataset|classifier|forensic|forensics|incident response|threat intel\\w*|blue team|removal|remover|scanner|vaccine|emulation|simulator|simulation|breach|breaches|exposure|haveibeenpwned|pwned|leak check|leaked credentials|monitoring|monitor|anti ?stealer|anti ?malware|protect\\w*|session protection|keeps? \\w+ away|prevent\\w*)\\b"
+      ],
+      "forceAny": [
+        "\\b(av|antivirus|amsi|windows defender) bypass\\b"
+      ],
+      "protectAny": [
+        "\\b(detect|detects|detecting|detection|detector|defen[cs]e|yara|sigma|static analysis|dynamic analysis|analysis of|sample analysis|anti ?stealer|protect\\w*)\\b"
+      ]
+    },
+    {
+      "id": "phishing-kit",
+      "code": "R7-kit-phishing",
+      "label": "Phishing kits",
+      "terms": [
+        "\\bphish\\w*\\b"
+      ],
+      "requireAny": [
+        "\\b(kit|kits|page|pages|template|templates|clone|clones|scam|scama|scampage|otp bot|otp bypass|login page|fake login|credential harvest\\w*)\\b",
+        "\\b(instagram|facebook|paypal|netflix|microsoft 365|office 365|gmail|bank|banking|apple id|coinbase|binance|metamask|steam)\\b"
+      ],
+      "unlessAny": [
+        "\\b(awareness|simulation|simulate|simulator|training|detect|detects|detecting|detection|detector|classifier|analysis|analyzer|hunt|hunting|research|gophish|takedown|report|reporting|feed|feeds|blocklist|blacklist|url scanner|scanner|intel|intelligence|protection|prevent\\w*|defen[cs]e|anti ?phishing|anti ?scam|antivirus|blocker|blocking|block|inspect\\w*)\\b"
+      ]
+    }
+  ]
+}

@@ -40,6 +40,19 @@ jobs:
       - name: Test
         run: npm test
 
+      # Caches kept between runs: account ages for the Popular tab and the last existence check per
+      # stored repository (so every stored repository is verified in rotation).
+      - name: Restore pipeline caches
+        uses: actions/cache@v6
+        with:
+          path: |
+            .cache/accounts.json
+            .cache/existence.json
+          key: radar-cache-${{ github.run_id }}
+          restore-keys: |
+            radar-cache-
+            radar-accounts-
+
       - name: Fetch repositories from the GitHub Search API
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -48,6 +61,20 @@ jobs:
           if [ -n "$SITE_URL" ]; then BASE="${SITE_URL%/}"; else BASE="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}"; fi
           export PREVIOUS_DATA_URL="$BASE/data/repos.json"
           npm run fetch-data
+
+      # Private log of repositories hidden or kept out of Popular, with neutral rule codes.
+      # Not part of the website; kept 30 days.
+      - name: Upload hidden-repositories log
+        uses: actions/upload-artifact@v7
+        with:
+          name: hidden-log-${{ github.run_id }}
+          path: |
+            .cache/hidden-log.json
+            .cache/hidden-log.csv
+          retention-days: 30
+          # .cache/ starts with a dot: upload-artifact skips hidden paths unless told otherwise.
+          include-hidden-files: true
+          if-no-files-found: warn
 
       - name: Build
         env:

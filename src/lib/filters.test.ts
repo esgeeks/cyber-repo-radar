@@ -37,9 +37,14 @@ describe('inTab', () => {
     expect(inTab(month, 'updated', NOW)).toBe(false);
   });
   it('limits "popular" to recent repos with a minimum of stars', () => {
-    expect(inTab(oldActive, 'popular', NOW)).toBe(false);
-    expect(inTab(month, 'popular', NOW)).toBe(false);
-    expect(inTab(makeRepo({ createdAt: ago(60), stars: 50 }), 'popular', NOW)).toBe(true);
+    expect(inTab({ ...oldActive, popularEligible: true }, 'popular', NOW)).toBe(false);
+    expect(inTab({ ...month, popularEligible: true }, 'popular', NOW)).toBe(false);
+    expect(inTab(makeRepo({ createdAt: ago(60), stars: 50, popularEligible: true }), 'popular', NOW)).toBe(true);
+  });
+  it('only shows in "popular" repos the pipeline marked as eligible', () => {
+    expect(inTab(makeRepo({ createdAt: ago(60), stars: 500 }), 'popular', NOW)).toBe(false);
+    expect(inTab(makeRepo({ createdAt: ago(60), stars: 500, popularEligible: false }), 'popular', NOW)).toBe(false);
+    expect(inTab(makeRepo({ createdAt: ago(60), stars: 500, popularEligible: true }), 'popular', NOW)).toBe(true);
   });
   it('uses the favorites set', () => {
     expect(inTab(week, 'favorites', NOW, new Set([week.fullName]))).toBe(true);

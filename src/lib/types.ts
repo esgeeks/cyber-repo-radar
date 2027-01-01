@@ -58,6 +58,11 @@ export interface Repo {
   categories: CategoryId[];
   flags: RepoFlag[];
   review?: Review;
+  /**
+   * True when the repository may appear in the Popular tab (verified account of 90+ days and no
+   * 50–99 stars with 0 forks). Absent means it may not.
+   */
+  popularEligible?: boolean;
 }
 
 export interface DatasetMeta {

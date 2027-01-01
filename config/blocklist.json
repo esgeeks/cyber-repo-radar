@@ -1,7 +1,12 @@
 {
   "$comment": "Quality filters. owners/repos are matched case-insensitively. descriptionPatterns are JavaScript regular expressions (case-insensitive) tested against name + description. Add entries here to hide spam or malicious repositories.",
   "owners": [],
-  "repos": [],
+  "repos": [
+    "alexeulabs/dsh-red",
+    "binkljinokef/strix",
+    "Minglink/dsh-workflows",
+    "vunokfertoas/artex"
+  ],
   "descriptionPatterns": [
     "free\\s+(robux|v-?bucks|followers|likes|diamonds|gems|coins)",
     "\\b(robux|v-?bucks)\\s+(generator|hack)",

@@ -78,3 +78,39 @@ describe('GitHub client', () => {
     await expect(client.searchRepositories('q', 'stars', 1)).rejects.toThrow(/longer than allowed/);
   });
 });
+
+describe('lookup (point 2: confirmed missing vs temporary failure)', () => {
+  const json = (data: unknown) => new Response(JSON.stringify(data), { status: 200 });
+  const body = (code: number, message: string, headers: Record<string, string> = {}) =>
+    new Response(JSON.stringify({ message }), { status: code, headers });
+
+  it('returns found for an existing repository', async () => {
+    const { client } = setup([json({ id: 1, full_name: 'a/b' })]);
+    expect(await client.lookup('repos/a/b')).toEqual({ status: 'found', data: { id: 1, full_name: 'a/b' } });
+  });
+
+  it.each([404, 410, 451])('treats HTTP %i as a confirmed missing repository', async (code) => {
+    const { client, fetchImpl } = setup([body(code, 'Not Found')]);
+    expect(await client.lookup('repos/a/b')).toEqual({ status: 'missing', httpStatus: code });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it('treats 403 "Repository access blocked" as confirmed missing, without retrying', async () => {
+    const { client, fetchImpl } = setup([body(403, 'Repository access blocked')]);
+    expect(await client.lookup('repos/a/b')).toEqual({ status: 'missing', httpStatus: 403 });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not treat a rate-limited 403 as missing', async () => {
+    const limited = () => body(403, 'API rate limit exceeded', { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': String(Math.floor(1_000_000 / 1000) + 5) });
+    const { client } = setup([limited(), limited(), limited(), limited(), limited()]);
+    expect((await client.lookup('repos/a/b')).status).toBe('unknown');
+  });
+
+  it('returns unknown (keep the data) on server and network errors', async () => {
+    const { client } = setup([status(502), status(502), status(502), status(502), status(502)]);
+    expect((await client.lookup('repos/a/b')).status).toBe('unknown');
+    const net = setup([new TypeError('x'), new TypeError('x'), new TypeError('x'), new TypeError('x'), new TypeError('x')]);
+    expect((await net.client.lookup('repos/a/b')).status).toBe('unknown');
+  });
+});

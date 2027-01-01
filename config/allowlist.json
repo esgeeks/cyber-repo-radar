@@ -1,0 +1,12 @@
+{
+  "$comment": "Manual exceptions for false positives. Repositories listed here (owner/name, case-insensitive), or every repository of an account in owners, are never hidden by the automatic rules (R1-R7) and are not kept out of Popular for having 50-99 stars with 0 forks. The account-age check for Popular still applies, and repositories confirmed deleted (R8) are still removed. Record why each entry is here in notes.",
+  "repos": [
+    "suncat54/dsh-purge-guard",
+    "ishandutta2007/Awesome-AI-Red-Teaming"
+  ],
+  "owners": [],
+  "notes": {
+    "suncat54/dsh-purge-guard": "Integrity guard and prompt-injection defence for DeepSeek Harness (defensive, approved 2027-01)",
+    "ishandutta2007/Awesome-AI-Red-Teaming": "Curated list of AI red-teaming tools (approved 2027-01)"
+  }
+}
