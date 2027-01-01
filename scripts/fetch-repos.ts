@@ -9,8 +9,9 @@
  *   PREVIOUS_DATA_URL   URL of the currently published repos.json, used to keep `firstSeen` history.
  *   OUTPUT              output path (default public/data/repos.json); recent.json is written next to it
  *   MAX_QUERIES         only run the first N queries (handy for local testing without a token)
- *   CACHE_DIR           private working directory, never published (default .cache): account-age cache and
- *                       the log of hidden repositories (uploaded as a GitHub Actions artifact)
+ *   CACHE_DIR           private working directory, never published (default .cache): account-age cache,
+ *                       last existence check per repository id, and the log of hidden repositories
+ *                       (uploaded as a GitHub Actions artifact)
  *   MAX_EXISTENCE_CHECKS  stored repositories verified per run (default 300)
  *   MAX_ACCOUNT_LOOKUPS   owner accounts looked up per run for the Popular tab (default 400)
  */
@@ -20,7 +21,7 @@ import queriesConfig from '../config/queries.json';
 import reviewsConfig from '../config/reviews.json';
 import { buildRepos, recentSubset, RECENT_DAYS, type HiddenEntry, type QueryResult } from '../src/lib/pipeline';
 import { ownersToLookUp, type AccountCache } from '../src/lib/popular';
-import { applyPopularGate, removeMissing, type ExistenceStatus } from '../src/lib/verify';
+import { applyExistenceAnswers, applyPopularGate, pickForExistenceCheck, type ExistenceAnswer, type ExistenceCache, type RepoIdentity } from '../src/lib/verify';
 import { resolveQueries, type QueriesConfig } from '../src/lib/queries';
 import { parseReviews, type ReviewsConfig } from '../src/lib/reviews';
 import type { Dataset, Repo } from '../src/lib/types';
@@ -29,6 +30,7 @@ import { createClient, GitHubError } from './lib/github';
 const OUTPUT = process.env.OUTPUT || 'public/data/repos.json';
 const CACHE_DIR = process.env.CACHE_DIR || '.cache';
 const ACCOUNT_CACHE = join(CACHE_DIR, 'accounts.json');
+const EXISTENCE_CACHE = join(CACHE_DIR, 'existence.json');
 const intEnv = (name: string, fallback: number) => {
   const n = Number(process.env[name]);
   return Number.isFinite(n) && n >= 0 ? Math.trunc(n) : fallback;
@@ -126,27 +128,27 @@ async function main() {
   let repos = built.repos;
   const hiddenLog: HiddenEntry[] = [...built.hidden];
 
-  // 1. Stored repositories that this sync did not return: remove those GitHub confirms no longer exist.
-  //    Temporary errors and rate limits keep the repository (it expires normally with the retention window).
-  const byId = new Map(repos.map((r) => [r.id, r]));
-  const toCheck = built.storedIds
-    .map((id) => byId.get(id)!)
-    .sort((a, b) => b.stars - a.stars || a.id - b.id)
-    .slice(0, MAX_EXISTENCE_CHECKS);
-  const answers = new Map<number, { status: ExistenceStatus; httpStatus?: number }>();
+  // 1. Stored repositories that this sync did not return: verify they still exist, rotating through all of
+  //    them (never-checked first, then the oldest check). A different id at the same address removes the
+  //    repository; a rename or transfer (same id) updates it. Temporary errors keep it and retry next run.
+  const existenceCache = await loadJson<ExistenceCache>(EXISTENCE_CACHE);
+  const storedSet = new Set(built.storedIds);
+  const toCheck = pickForExistenceCheck(repos.filter((r) => storedSet.has(r.id)), existenceCache, MAX_EXISTENCE_CHECKS);
+  const answers = new Map<number, ExistenceAnswer>();
   for (const r of toCheck) {
-    const res = await client.lookup<{ id: number }>(`repos/${r.fullName}`);
-    if (res.status === 'found') answers.set(r.id, { status: 'found' });
+    const res = await client.lookup<RepoIdentity>(`repos/${r.fullName}`);
+    if (res.status === 'found') answers.set(r.id, { status: 'found', data: { id: res.data.id, full_name: res.data.full_name } });
     else if (res.status === 'missing') answers.set(r.id, { status: 'missing', httpStatus: res.httpStatus });
     else answers.set(r.id, { status: 'unknown' });
   }
-  const existence = removeMissing(repos, answers);
+  const existence = applyExistenceAnswers(repos, answers, existenceCache, now);
   repos = existence.repos;
   hiddenLog.push(...existence.removed);
+  await saveJson(EXISTENCE_CACHE, existence.cache);
   const unknownExistence = [...answers.values()].filter((a) => a.status === 'unknown').length;
   log(
-    `Existence: ${toCheck.length} of ${built.storedIds.length} stored repos checked, ${existence.removed.length} confirmed unavailable, ` +
-      `${unknownExistence} unknown (kept)`,
+    `Existence: ${toCheck.length} of ${built.storedIds.length} stored repos checked, ${existence.removed.length} removed, ` +
+      `${existence.renamed.length} renamed, ${unknownExistence} unknown (kept)`,
   );
 
   // 2. Popular tab: account age (cached between runs) and 50–99 stars without forks.
@@ -203,19 +205,22 @@ async function main() {
   log(`Hidden or kept out of Popular (codes): ${JSON.stringify(counts)}`);
 }
 
-async function loadAccountCache(): Promise<AccountCache> {
+async function loadJson<T extends object>(path: string): Promise<T> {
   try {
-    const data: unknown = JSON.parse(await readFile(ACCOUNT_CACHE, 'utf8'));
-    return data && typeof data === 'object' ? (data as AccountCache) : {};
+    const data: unknown = JSON.parse(await readFile(path, 'utf8'));
+    return (data && typeof data === 'object' ? data : {}) as T;
   } catch {
-    return {};
+    return {} as T;
   }
 }
 
-async function saveAccountCache(cache: AccountCache): Promise<void> {
+async function saveJson(path: string, value: unknown): Promise<void> {
   await mkdir(CACHE_DIR, { recursive: true });
-  await writeFile(ACCOUNT_CACHE, JSON.stringify(cache));
+  await writeFile(path, JSON.stringify(value));
 }
+
+const loadAccountCache = () => loadJson<AccountCache>(ACCOUNT_CACHE);
+const saveAccountCache = (cache: AccountCache) => saveJson(ACCOUNT_CACHE, cache);
 
 async function writeHiddenLog(entries: HiddenEntry[], now: Date): Promise<void> {
   await mkdir(CACHE_DIR, { recursive: true });

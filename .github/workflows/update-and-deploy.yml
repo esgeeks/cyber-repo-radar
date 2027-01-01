@@ -40,13 +40,18 @@ jobs:
       - name: Test
         run: npm test
 
-      # Account-age cache for the Popular tab (creation dates never change), kept between runs.
-      - name: Restore account cache
+      # Caches kept between runs: account ages for the Popular tab and the last existence check per
+      # stored repository (so every stored repository is verified in rotation).
+      - name: Restore pipeline caches
         uses: actions/cache@v6
         with:
-          path: .cache/accounts.json
-          key: radar-accounts-${{ github.run_id }}
-          restore-keys: radar-accounts-
+          path: |
+            .cache/accounts.json
+            .cache/existence.json
+          key: radar-cache-${{ github.run_id }}
+          restore-keys: |
+            radar-cache-
+            radar-accounts-
 
       - name: Fetch repositories from the GitHub Search API
         env:
@@ -67,7 +72,9 @@ jobs:
             .cache/hidden-log.json
             .cache/hidden-log.csv
           retention-days: 30
-          if-no-files-found: ignore
+          # .cache/ starts with a dot: upload-artifact skips hidden paths unless told otherwise.
+          include-hidden-files: true
+          if-no-files-found: warn
 
       - name: Build
         env:

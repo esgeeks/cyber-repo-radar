@@ -216,7 +216,7 @@ El pipeline aplica estas reglas **antes de escribir** `repos.json` y `recent.jso
 | `R5-jailbreak-ia` | Oculto | Jailbreaks de modelos de IA (nombre, descripción y topics) |
 | `R6-herramienta-ofensiva-lista` | Oculto | Stealers, RAT, ransomware y similares listos para usar |
 | `R7-kit-phishing` | Oculto | Kits y plantillas de phishing |
-| `R8-repositorio-no-disponible` | Retirado | Repo guardado que GitHub confirma que ya no existe (404, 410, 451 o 403 "access blocked"). Un error temporal o un límite de la API **no** lo retira |
+| `R8-repositorio-no-disponible` | Retirado | Repo guardado que GitHub confirma que ya no existe (404, 410, 451 o 403 "access blocked"), o cuya dirección ahora corresponde a **otro** repositorio (ID distinto). Si el ID coincide pero cambió el nombre o el dueño, se actualizan nombre, dueño y URL y se vuelven a aplicar las reglas. Un error temporal o un límite de la API **no** lo retira |
 | `P1-estrellas-sin-forks-50-99` | Visible, fuera de Populares | Entre 50 y 99 estrellas y 0 forks |
 | `P2-cuenta-menor-90-dias` | Visible, fuera de Populares | La cuenta del propietario tiene menos de 90 días |
 | `P3-cuenta-no-verificada` | Visible, fuera de Populares | No se pudo verificar la antigüedad de la cuenta (error de la API o límite por ejecución) |
@@ -224,7 +224,8 @@ El pipeline aplica estas reglas **antes de escribir** `repos.json` y `recent.jso
 Las reglas R3–R7 combinan términos con contexto y tienen excepciones para el trabajo defensivo (análisis de malware, detección, YARA, pentesting y red team), así que no ocultan nada solo por una palabra suelta.
 
 - **Excepciones:** agrega `owner/repo` a `config/allowlist.json` para recuperar un falso positivo de R1–R7 o P1. La antigüedad de cuenta sigue aplicándose.
-- **Caché de cuentas:** la antigüedad de cada cuenta se guarda en `.cache/accounts.json` y se conserva entre ejecuciones con `actions/cache`. Como máximo se consultan `MAX_ACCOUNT_LOOKUPS` cuentas (400 por defecto) y se verifican `MAX_EXISTENCE_CHECKS` repos guardados (300 por defecto) por ejecución.
+- **Cachés:** la antigüedad de cada cuenta (`.cache/accounts.json`) y la fecha de la última verificación de cada repo guardado (`.cache/existence.json`) se conservan entre ejecuciones con `actions/cache`. La verificación rota: primero los repos nunca verificados y luego los verificados hace más tiempo, así que todos, incluidos los de 0 estrellas, van teniendo su turno. Como máximo se verifican `MAX_EXISTENCE_CHECKS` repos (300 por defecto) y se consultan `MAX_ACCOUNT_LOOKUPS` cuentas (400 por defecto) por ejecución: 700 consultas, por debajo del límite de 1000 por hora de `GITHUB_TOKEN`.
+- **Lista de bloqueo manual:** `config/blocklist.json` → `repos` oculta repos concretos sin regla automática.
 - **Registro de ocultos:** cada ejecución sube `hidden-log.json` y `hidden-log.csv` como *artifact* de GitHub Actions (30 días de retención), con el código y el motivo de cada repo. No se publica en la web ni se guarda en el repositorio. Como el repositorio es público, cualquier usuario con sesión en GitHub puede descargarlo desde *Actions*.
 
 ## Despliegue en GitHub Pages con `radar.esgeeks.com`

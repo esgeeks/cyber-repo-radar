@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { makeRepo } from '../test/factories';
 import { DAY } from './filters';
 import { decidePopular, needsAccountLookup, ownersToLookUp, type AccountCache } from './popular';
-import { applyPopularGate, removeMissing } from './verify';
+import { applyPopularGate } from './verify';
 
 const NOW = new Date('2027-01-01T12:00:00.000Z').getTime();
 const ago = (days: number) => new Date(NOW - days * DAY).toISOString();
@@ -60,26 +60,5 @@ describe('applyPopularGate', () => {
     expect(out.find((r) => r.id === 2)?.popularEligible).toBeUndefined();
     expect(out.find((r) => r.id === 3)?.popularEligible).toBeUndefined();
     expect(excluded.map((e) => [e.id, e.code])).toEqual([[2, 'P2-cuenta-menor-90-dias']]);
-  });
-});
-
-describe('point 2: removeMissing', () => {
-  const repos = [makeRepo({ id: 1 }), makeRepo({ id: 2 }), makeRepo({ id: 3 }), makeRepo({ id: 4 })];
-
-  it('removes only repositories GitHub confirmed as unavailable', () => {
-    const answers = new Map([
-      [1, { status: 'missing' as const, httpStatus: 404 }],
-      [2, { status: 'unknown' as const }],
-      [3, { status: 'found' as const }],
-    ]);
-    const { repos: kept, removed } = removeMissing(repos, answers);
-    expect(kept.map((r) => r.id)).toEqual([2, 3, 4]);
-    expect(removed).toHaveLength(1);
-    expect(removed[0]).toMatchObject({ id: 1, code: 'R8-repositorio-no-disponible', source: 'stored' });
-  });
-
-  it('keeps everything when every lookup failed temporarily', () => {
-    const answers = new Map(repos.map((r) => [r.id, { status: 'unknown' as const }]));
-    expect(removeMissing(repos, answers).repos).toHaveLength(4);
   });
 });
