@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { readBoot } from '../lib/boot';
+import { popularFile, type PageCategory } from '../lib/pages';
 import { ROOT } from '../lib/paths';
 import type { Dataset } from '../lib/types';
 
@@ -20,7 +21,7 @@ export interface DataSources {
 
 export const REAL_URL = `${ROOT}data/repos.json`;
 export const RECENT_URL = `${ROOT}data/recent.json`;
-export const POPULAR_URL = `${ROOT}data/popular.json`;
+export const popularUrl = (category: PageCategory | null) => `${ROOT}data/${popularFile(category)}`;
 export const DEMO_URL = `${ROOT}data/demo.json`;
 
 export function isDataset(value: unknown): value is Dataset {
@@ -43,8 +44,15 @@ function ready(sources: DataSources, fullError?: string): DatasetState {
   return { status: 'ready', data, complete: Boolean(sources.full), fullError, sources };
 }
 
-function initialState(demo: boolean): DatasetState {
+/** Boot data of this page: the first page of Popular for its category (or for all on "/" and "/es/"). */
+function pageBoot(demo: boolean, category: PageCategory | null) {
   const boot = demo ? null : readBoot();
+  const subset = boot?.dataset.meta.subset;
+  return boot && subset?.kind === 'popular' && (subset.category ?? null) === category ? boot : null;
+}
+
+function initialState(demo: boolean, category: PageCategory | null): DatasetState {
+  const boot = pageBoot(demo, category);
   return boot ? ready({ popular: boot.dataset }) : { status: 'loading' };
 }
 
@@ -53,14 +61,14 @@ function initialState(demo: boolean): DatasetState {
  * recent.json, then the full repos.json in the background. `demo` loads the fictional dataset instead.
  * In development, falls back to the demo dataset if no real data has been generated yet.
  */
-export function useDataset(demo: boolean) {
-  const [state, setState] = useState<DatasetState>(() => initialState(demo));
+export function useDataset(demo: boolean, category: PageCategory | null = null) {
+  const [state, setState] = useState<DatasetState>(() => initialState(demo, category));
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
     const sources: DataSources = {};
-    const boot = demo ? null : readBoot();
+    const boot = pageBoot(demo, category);
     if (boot) sources.popular = boot.dataset;
     if (attempt > 0 || !boot) setState(boot ? ready({ ...sources }) : { status: 'loading' });
     const publish = (fullError?: string) => {
@@ -90,8 +98,8 @@ export function useDataset(demo: boolean) {
       ];
       if (!sources.popular) {
         small.push(
-          load(POPULAR_URL).then((d) => {
-            if (d.meta.subset?.kind === 'popular' && !sources.full) {
+          load(popularUrl(category)).then((d) => {
+            if (d.meta.subset?.kind === 'popular' && (d.meta.subset.category ?? null) === category && !sources.full) {
               sources.popular = d;
               publish();
             }
@@ -121,7 +129,7 @@ export function useDataset(demo: boolean) {
     return () => {
       cancelled = true;
     };
-  }, [demo, attempt]);
+  }, [demo, attempt, category]);
 
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
   return { state, retry };

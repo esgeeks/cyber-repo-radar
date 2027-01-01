@@ -5,6 +5,10 @@ const es: Messages = {
   meta: {
     title: 'GitHub hacking y ciberseguridad: repositorios nuevos',
   },
+  page: {
+    back: '← Volver al radar completo',
+    lists: 'Listas populares:',
+  },
   hero: {
     title: 'Repositorios nuevos de GitHub sobre hacking ético y ciberseguridad',
     intro:

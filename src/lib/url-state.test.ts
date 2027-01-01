@@ -74,3 +74,19 @@ describe('url state', () => {
     });
   });
 });
+
+describe('url state on category pages', () => {
+  it('the landing view of /osint/ is Popular filtered by OSINT', () => {
+    expect(parseHash('', 'osint').filters).toEqual({ ...DEFAULT_FILTERS, category: 'osint' });
+    expect(buildHash({ route: { name: 'home' }, filters: { ...DEFAULT_FILTERS, category: 'osint' }, demo: false }, 'osint')).toBe('#/');
+  });
+  it('other views on the page name the tab and the category', () => {
+    const state = { route: { name: 'home' as const }, filters: { ...DEFAULT_FILTERS, category: 'osint' as const, tab: 'week' as const }, demo: false };
+    expect(buildHash(state, 'osint')).toBe('#/?cat=osint&tab=week');
+    expect(parseHash('#/?cat=osint&tab=week', 'osint')).toEqual(state);
+    expect(parseHash('#/?tab=week', 'osint').filters.category).toBe('osint');
+  });
+  it('a category page without a tab opens Popular (no legacy links exist there)', () => {
+    expect(parseHash('#/?q=whois', 'osint').filters).toEqual({ ...DEFAULT_FILTERS, category: 'osint', query: 'whois' });
+  });
+});

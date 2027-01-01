@@ -207,18 +207,21 @@ export function summarize(repos: readonly Repo[], generatedAt: string): DatasetS
 }
 
 /** The Popular tab exactly as the app sorts it, after every filter of the pipeline. */
-export function popularRepos(dataset: Dataset): Repo[] {
+export function popularRepos(dataset: Dataset, category?: CategoryId): Repo[] {
   const now = new Date(dataset.meta.generatedAt).getTime();
-  return sortRepos(dataset.repos.filter((r) => inTab(r, 'popular', now)), 'default', 'popular');
+  const repos = dataset.repos.filter((r) => inTab(r, 'popular', now) && (!category || r.categories.includes(category)));
+  return sortRepos(repos, 'default', 'popular');
 }
 
 /**
  * First page of the Popular tab (popular.json). It is the landing view, so the first load never
  * shows an incomplete list, and the build prerenders the landing HTML from it.
  */
-export function popularSubset(dataset: Dataset, size: number = FIRST_PAGE_SIZE): Dataset {
-  const all = popularRepos(dataset);
-  return { meta: { ...dataset.meta, subset: { kind: 'popular', total: all.length } }, repos: all.slice(0, size) };
+export function popularSubset(dataset: Dataset, size: number = FIRST_PAGE_SIZE, category?: CategoryId): Dataset {
+  // Computed from the whole category inside Popular, not from the landing page's first page.
+  const all = popularRepos(dataset, category);
+  const subset = category ? { kind: 'popular' as const, total: all.length, category } : { kind: 'popular' as const, total: all.length };
+  return { meta: { ...dataset.meta, subset }, repos: all.slice(0, size) };
 }
 
 /** Repos created in the last `days` days, for the fast first load (recent.json). */

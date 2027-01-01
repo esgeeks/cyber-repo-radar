@@ -19,9 +19,9 @@ export function SyncBadge({ meta, now }: { meta: DatasetMeta; now: number }) {
       </span>
       <span className="hidden sm:inline text-faint">{t.sync.label}:</span>
       <span className="sr-only sm:hidden">{t.sync.label}:</span>
-      <time dateTime={meta.generatedAt} className="text-ink">
-        {/* Below 400 px only the status dot is shown, so the brand name fits (the time stays for screen readers). */}
-        <span className="sm:hidden max-[400px]:sr-only">{relativeTime(meta.generatedAt, locale, now, 'narrow')}</span>
+      {/* Below 400 px only the status dot is shown, centered, so the brand name fits (the time stays for screen readers). */}
+      <time dateTime={meta.generatedAt} className="text-ink max-[400px]:sr-only">
+        <span className="sm:hidden">{relativeTime(meta.generatedAt, locale, now, 'narrow')}</span>
         <span className="hidden sm:inline">{relativeTime(meta.generatedAt, locale, now)}</span>
       </time>
     </div>

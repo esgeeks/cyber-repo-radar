@@ -19,6 +19,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import queriesConfig from '../config/queries.json';
 import reviewsConfig from '../config/reviews.json';
+import { PAGE_CATEGORIES, popularFile } from '../src/lib/pages';
 import { buildRepos, popularSubset, recentSubset, RECENT_DAYS, summarize, type HiddenEntry, type QueryResult } from '../src/lib/pipeline';
 import { ownersToLookUp, type AccountCache } from '../src/lib/popular';
 import { applyExistenceAnswers, applyPopularGate, pickForExistenceCheck, type ExistenceAnswer, type ExistenceCache, type RepoIdentity } from '../src/lib/verify';
@@ -198,6 +199,12 @@ async function main() {
   const popular = popularSubset(dataset);
   await writeFile(join(dirname(OUTPUT), 'popular.json'), JSON.stringify(popular));
   log(`✓ Wrote ${popular.repos.length} of ${popular.meta.subset?.kind === 'popular' ? popular.meta.subset.total : 0} Popular repos to popular.json`);
+  // Same for each category landing page (/osint/, /pentesting/ and their Spanish versions).
+  for (const category of PAGE_CATEGORIES) {
+    const page = popularSubset(dataset, undefined, category);
+    await writeFile(join(dirname(OUTPUT), popularFile(category)), JSON.stringify(page));
+    log(`✓ Wrote ${page.repos.length} of ${page.meta.subset?.kind === 'popular' ? page.meta.subset.total : 0} Popular ${category} repos to ${popularFile(category)}`);
+  }
   log(
     `✓ Wrote ${repos.length} repos to ${OUTPUT} — fetched ${stats.itemsFetched}, unique ${stats.unique}, ` +
       `retained ${stats.retained}, rejected ${JSON.stringify(stats.rejected)}, places per tab ${JSON.stringify(stats.places)}`,

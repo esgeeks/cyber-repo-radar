@@ -79,9 +79,10 @@ export interface DatasetMeta {
   /**
    * Present on the small first-load files:
    * - recent.json: only repos created in the last `days` days;
-   * - popular.json: only the first page of the Popular tab, out of `total` Popular repos.
+   * - popular.json: only the first page of the Popular tab, out of `total` Popular repos;
+   * - popular-<category>.json: the same for one category (category landing pages).
    */
-  subset?: { kind: 'recent'; days: number } | { kind: 'popular'; total: number };
+  subset?: { kind: 'recent'; days: number } | { kind: 'popular'; total: number; category?: CategoryId };
   /** Figures of the full dataset, so the header stats are right while only a subset is loaded. */
   summary?: DatasetSummary;
 }

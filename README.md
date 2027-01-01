@@ -7,6 +7,7 @@ Radar web público para descubrir **repositorios recientes de GitHub sobre ciber
 - **Actualización automática** cada ~3 horas con GitHub Actions, y despliegue en GitHub Pages.
 - **Bilingüe con URLs propias**: inglés en `/` y español en `/es/`, cada una con su título, descripción y `hreflang`. Quien tiene el navegador en español entra directo a `/es/`.
 - **Portada prerenderizada**: en cada build, `/` y `/es/` incluyen en el HTML el H1, la introducción, el aviso de seguridad y la primera página de "Populares" de esa misma sincronización (ya filtrada). El navegador reutiliza ese HTML sin volver a dibujarlo (*hydration*), así que no hay saltos. Si faltan los datos, el build falla en lugar de publicar una portada vacía.
+- **Páginas de categoría** (prueba): `/osint/`, `/es/osint/`, `/pentesting/` y `/es/pentesting/`, con URL reales, sus propios title, meta, H1, introducción, canonical y hreflang, y los 24 repos con más estrellas de esa categoría dentro de "Populares" en el HTML inicial (`popular-osint.json`, `popular-pentesting.json`). Los textos están en `src/lib/pages.ts`; si una categoría no tiene repos en "Populares", el build falla. Quitar la categoría lleva a la portada con la misma vista.
 - **Carga rápida**: "Populares" es la pestaña por defecto y su primera página viene en el HTML (`popular.json`); los últimos 7 días (`recent.json`) y el dataset completo llegan en segundo plano. Los enlaces antiguos sin `tab` (por ejemplo `#/?cat=osint` o `#/repo/dueño/nombre`) siguen abriendo "Últimos 7 días", como antes.
 - **Traducción gratuita** de descripciones al español con la API integrada de Chrome (en el dispositivo, sin costo ni claves).
 - **Privacidad**: sin cookies propias. Las visitas se miden con Cloudflare Web Analytics, que no usa cookies. Los favoritos se guardan en `localStorage`.
@@ -80,6 +81,7 @@ public/data/
   repos.json          ← dataset real completo (lo genera Actions; NO se versiona)
   recent.json         ← últimos 7 días, para la primera carga (lo genera Actions; NO se versiona)
   popular.json        ← primera página de "Populares" (24 repos); el build prerenderiza la portada con ella (NO se versiona)
+  popular-osint.json  ← lo mismo para /osint/ (y popular-pentesting.json para /pentesting/)
 .github/workflows/
   update-and-deploy.yml  ← cada 3 h: test → fetch → build → GitHub Pages (+ FTP opcional)
   ci.yml                 ← tests + build en PRs y ramas
