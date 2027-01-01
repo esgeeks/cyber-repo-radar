@@ -285,7 +285,7 @@ En la siguiente sincronización, el repo mostrará la insignia **"Reviewed on Es
 
 ## Mantenimiento
 
-- **Cron inactivo**: GitHub desactiva los workflows programados de repos públicos tras **60 días sin actividad** en el repositorio. Si pasa, reactívalo en *Actions*, o haz cualquier commit (por ejemplo, una reseña nueva).
+- **Cron inactivo**: GitHub desactiva los workflows programados de repos públicos tras **60 días sin commits**. El job `keepalive` del workflow lo evita: en cada ejecución programada vuelve a habilitar el workflow por la API, sin crear commits. Si aun así se desactiva, reactívalo en *Actions → Update data & deploy → Enable workflow*.
 - **Dependabot** propone actualizaciones semanales de npm y de las acciones.
 - **Ajustar el radar**: edita los archivos de `config/`. Las pruebas validan las consultas en CI.
 - **Licencia**: todos los derechos reservados (ver `LICENSE`). El código es visible por transparencia.
