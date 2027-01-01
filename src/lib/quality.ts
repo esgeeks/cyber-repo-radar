@@ -5,12 +5,15 @@ export interface Blocklist {
   owners: string[];
   repos: string[];
   descriptionPatterns: string[];
+  /** Why an owner or repo was blocked (private log only). */
+  reasons?: Record<string, string>;
 }
 
 export interface CompiledBlocklist {
   owners: Set<string>;
   repos: Set<string>;
   patterns: RegExp[];
+  reasons: Map<string, string>;
 }
 
 export function compileBlocklist(list: Blocklist): CompiledBlocklist {
@@ -18,7 +21,14 @@ export function compileBlocklist(list: Blocklist): CompiledBlocklist {
     owners: new Set(list.owners.map((o) => o.toLowerCase())),
     repos: new Set(list.repos.map((r) => r.toLowerCase())),
     patterns: list.descriptionPatterns.map((p) => new RegExp(p, 'i')),
+    reasons: new Map(Object.entries(list.reasons ?? {}).map(([k, v]) => [k.toLowerCase(), v])),
   };
+}
+
+/** Reason recorded for a manually blocked repo (or its owner), for the private log. */
+export function blockReason(fullName: string, blocklist: CompiledBlocklist = DEFAULT_BLOCKLIST): string {
+  const key = fullName.toLowerCase();
+  return blocklist.reasons.get(key) ?? blocklist.reasons.get(key.split('/')[0]!) ?? 'lista de bloqueo manual';
 }
 
 export const DEFAULT_BLOCKLIST = compileBlocklist(blocklistConfig as Blocklist);

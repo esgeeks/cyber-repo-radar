@@ -120,5 +120,7 @@ export interface GitHubRepoItem {
   created_at: string;
   pushed_at: string | null;
   updated_at: string;
-  owner: { login: string } | null;
+  owner: { login: string; id?: number } | null;
+  /** Project website. Used by the pipeline only (coordinated networks); never published. */
+  homepage?: string | null;
 }

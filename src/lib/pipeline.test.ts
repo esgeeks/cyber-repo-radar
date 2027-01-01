@@ -144,3 +144,27 @@ describe('retention of stored repositories (24 hours by default)', () => {
     expect(repos.map((r) => r.id)).toEqual([701]);
   });
 });
+
+describe('manual block list (with reasons in the private log)', () => {
+  it('logs a blocked repo once, with the reason from config, whether returned by the sync or stored', async () => {
+    const { compileBlocklist } = await import('./quality');
+    const blocklist = compileBlocklist({ owners: [], repos: ['acme/blocked', 'acme/stored'], descriptionPatterns: [], reasons: { 'acme/blocked': 'red coordinada', 'acme/stored': 'datos filtrados' } });
+    const item = makeItem({ id: 41, full_name: 'acme/blocked' });
+    const stored = makeRepo({ id: 42, owner: 'acme', name: 'stored', lastSeen: new Date(NOW.getTime() - 3_600_000).toISOString() });
+    const previousOfItem = makeRepo({ id: 41, owner: 'acme', name: 'blocked', lastSeen: new Date(NOW.getTime() - 3_600_000).toISOString() });
+    const { repos, hidden } = buildRepos([{ queryId: 'q', category: 'osint', trust: true, items: [item] }], { now: NOW, previous: [stored, previousOfItem], blocklist });
+    expect(repos).toEqual([]);
+    expect(hidden.map((h) => [h.fullName, h.code, h.detail, h.source])).toEqual([
+      ['acme/blocked', 'M1-bloqueo-manual', 'red coordinada', 'new'],
+      ['acme/stored', 'M1-bloqueo-manual', 'datos filtrados', 'stored'],
+    ]);
+  });
+
+  it('keeps homepage and owner id out of the published repos (pipeline signals only)', () => {
+    const item = makeItem({ id: 43, full_name: 'acme/site', homepage: 'https://acme.tools/', owner: { login: 'acme', id: 777 } });
+    const { repos, signals } = buildRepos([{ queryId: 'q', category: 'osint', trust: true, items: [item] }], { now: NOW });
+    expect(signals.get(43)).toEqual({ homepage: 'https://acme.tools/', ownerId: 777 });
+    expect(JSON.stringify(repos)).not.toContain('acme.tools');
+    expect(Object.keys(repos[0]!)).not.toContain('homepage');
+  });
+});

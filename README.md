@@ -215,6 +215,8 @@ Se descartan forks, archivados, deshabilitados, repos sin descripción ni topics
 
 ### Filtros de riesgo
 
+**Costo de la regla R9 en cada sincronización:** consulta solo las cuentas de los grupos que comparten un sitio (con caché permanente, máximo `MAX_NETWORK_LOOKUPS`, 60 por defecto) y lee hasta `MAX_README_FETCHES` README (30 por defecto) desde `raw.githubusercontent.com`, que no cuentan como consultas a la API. La homepage llega gratis en los resultados de búsqueda.
+
 El pipeline aplica estas reglas **antes de escribir** `repos.json`, `recent.json` y `popular.json`, a los repos nuevos y a los ya guardados, en cada sincronización. Un repo oculto no aparece en ninguna pestaña, en el buscador, en las categorías ni en su ficha directa. Los códigos son neutros: dicen qué regla coincidió, no afirman que un repo sea malicioso.
 
 | Código | Efecto | Regla |
@@ -227,6 +229,9 @@ El pipeline aplica estas reglas **antes de escribir** `repos.json`, `recent.json
 | `R6-herramienta-ofensiva-lista` | Oculto | Stealers, RAT, ransomware y similares listos para usar |
 | `R7-kit-phishing` | Oculto | Kits y plantillas de phishing |
 | `R8-repositorio-no-disponible` | Retirado | Repo guardado que GitHub confirma que ya no existe (404, 410, 451 o 403 "access blocked"), o cuya dirección ahora corresponde a **otro** repositorio (ID distinto). Si el ID coincide pero cambió el nombre o el dueño, se actualizan nombre, dueño y URL y se vuelven a aplicar las reglas. Un error temporal o un límite de la API **no** lo retira |
+| `R9-red-coordinada` | Oculto | Grupo de **3 o más repos de cuentas distintas creadas con menos de 60 minutos de diferencia** que envían al **mismo sitio externo** (homepage o enlace del README). No cuentan los sitios compartidos por muchos proyectos legítimos (GitHub, GitLab, npm, PyPI, Docker Hub, tiendas de extensiones, redes sociales, insignias, DOI, etc.; lista en `src/lib/network.ts`). El sitio compartido por sí solo no oculta nada. La homepage y el ID del dueño se guardan solo en la caché privada `.cache/signals.json`, nunca en los JSON publicados |
+| `R10-datos-personales-filtrados` | Oculto | Repos que venden o dan acceso a datos personales filtrados de terceros (por ejemplo 社工库 o 泄露数据 junto a una API o un servicio de consulta). No oculta herramientas para revisar tus propias filtraciones, borrar tus datos, detectar secretos expuestos o investigar brechas |
+| `M1-bloqueo-manual` | Oculto | Repos u owners de `config/blocklist.json`. El motivo se anota en `reasons` y solo va al registro privado |
 | `P1-estrellas-sin-forks-50-99` | Visible, fuera de Populares | Entre 50 y 99 estrellas y 0 forks |
 | `P2-cuenta-menor-90-dias` | Visible, fuera de Populares | La cuenta del propietario tiene menos de 90 días |
 | `P3-cuenta-no-verificada` | Visible, fuera de Populares | No se pudo verificar la antigüedad de la cuenta (error de la API o límite por ejecución) |

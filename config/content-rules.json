@@ -103,6 +103,34 @@
       "unlessAny": [
         "\\b(awareness|simulation|simulate|simulator|training|detect|detects|detecting|detection|detector|classifier|analysis|analyzer|hunt|hunting|research|gophish|takedown|report|reporting|feed|feeds|blocklist|blacklist|url scanner|scanner|intel|intelligence|protection|prevent\\w*|defen[cs]e|anti ?phishing|anti ?scam|antivirus|blocker|blocking|block|inspect\\w*)\\b"
       ]
+    },
+    {
+      "id": "leaked-personal-data",
+      "code": "R10-datos-personales-filtrados",
+      "label": "Access to leaked personal data of third parties",
+      "terms": [
+        "(社工库|社工庫|\\bshegongku\\b|\\bsgk\\b)",
+        "(泄露|泄漏|洩露|洩漏)(的)?(数据|數據|资料|資料|信息|信息库|库)",
+        "(开房记录|開房記錄|户籍(信息|查询)|身份证(号)?(查询|反查)|身份證(查詢)?|手机号(查询|反查)|机主信息|人肉搜索)",
+        "\\b(leaked|breached|stolen) (personal )?(data|database|databases|records|pii) (lookup|search|search engine|query|api|bot|service)\\b",
+        "\\b(lookup|search|query|api) (in|of|across|for) (leaked|breached|stolen) (personal )?(data|database|databases|records|pii)\\b",
+        "\\b(dox|doxx?ing) (api|bot|service|panel|database)\\b"
+      ],
+      "requireAny": [
+        "(api|查询|查詢|接口|检索|搜索|\\bquery\\b|\\blookup\\b|\\bsearch\\b|\\bbot\\b|机器人|\\bservice\\b|服务|\\bpanel\\b)"
+      ],
+      "unlessAny": [
+        "\\byour (own )?(email|emails|username|phone|password|passwords|data|details|identity|accounts?|exposure|footprint|information)\\b",
+        "\\b(is|are) (my|your)\\b.{0,40}\\b(leaked|pwned|exposed|breached)\\b",
+        "\\b(have ?i ?been ?pwned|hibp|pwned passwords?|breach check|exposure check(er)?|self hosted)\\b",
+        "\\b(remove|removal|take(n)? down|takedown|opt ?out|delete|deletion|data broker|data removal)\\b",
+        "\\b(secret|secrets|credential|credentials|api key|token) (scan|scanner|scanning|detection|detector)\\b",
+        "\\b(gitleaks|trufflehog|detect secrets|leak detection|dlp)\\b",
+        "\\b(breach|incident) (analysis|investigation|research|report|timeline)\\b",
+        "(自查|检测泄露|防泄露|泄露检测)",
+        "\\b(malware|trojan|stealer|infostealer|phishing) (analysis|analy[sz]er|scanner|detection|research)\\b",
+        "\\b(detects?|detection|forensics?)\\b"
+      ]
     }
   ]
 }

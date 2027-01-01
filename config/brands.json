@@ -709,6 +709,16 @@
         "spy shelter"
       ],
       "officialOwners": []
+    },
+    {
+      "brand": "KeePassXC",
+      "aliases": [
+        "keepassxc",
+        "keepass xc"
+      ],
+      "officialOwners": [
+        "keepassxreboot"
+      ]
     }
   ]
 }
