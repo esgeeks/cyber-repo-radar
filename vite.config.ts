@@ -50,7 +50,7 @@ function cloudflareAnalytics(token: string | undefined): Plugin {
   };
 }
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, isSsrBuild }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
   const siteUrl = (process.env.VITE_SITE_URL || env.VITE_SITE_URL || 'https://radar.esgeeks.com').replace(/\/+$/, '');
   process.env.VITE_SITE_URL = siteUrl;
@@ -68,9 +68,9 @@ export default defineConfig(({ mode }) => {
       // Never inline assets as data: URIs, so the strict CSP (font-src 'self') holds.
       assetsInlineLimit: 0,
       // Two entry pages: English at "/" and Spanish at "/es/" (separate URLs for SEO + hreflang).
-      rollupOptions: {
-        input: { main: 'index.html', es: 'es/index.html' },
-      },
+      // The SSR build (src/entry-server.tsx) only feeds scripts/prerender.ts, which writes the
+      // landing HTML of both pages; it is never deployed.
+      rollupOptions: isSsrBuild ? {} : { input: { main: 'index.html', es: 'es/index.html' } },
     },
   };
 });

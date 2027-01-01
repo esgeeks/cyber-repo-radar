@@ -3,6 +3,7 @@ import {
   DATE_FIELDS,
   DATE_RANGES,
   DEFAULT_FILTERS,
+  LEGACY_DEFAULT_TAB,
   SORTS,
   TABS,
   type DateField,
@@ -28,9 +29,19 @@ const oneOf = <T extends string | number>(list: readonly T[], value: unknown, fa
 
 const REPO_PATH = /^\/repo\/([A-Za-z0-9._-]{1,100})\/([A-Za-z0-9._-]{1,100})\/?$/;
 
-/** Parses "#/repo/owner/name?tab=popular&q=osint" into route + filters. Unknown values fall back to defaults. */
+/** True for the landing page: no hash at all, "#" or "#/". */
+export function isLandingHash(hash: string): boolean {
+  return /^#?\/?$/.test(hash);
+}
+
+/**
+ * Parses "#/repo/owner/name?tab=popular&q=osint" into route + filters. Unknown values fall back to defaults.
+ * The landing page opens Popular; any other hash without `tab` was created when the default tab was
+ * "Last 7 days", so it keeps opening that tab.
+ */
 export function parseHash(hash: string): HashState {
   const raw = hash.replace(/^#/, '');
+  const defaultTab = isLandingHash(hash) ? DEFAULT_FILTERS.tab : LEGACY_DEFAULT_TAB;
   const [pathPart = '', queryPart = ''] = raw.split('?');
   const path = pathPart || '/';
   const p = new URLSearchParams(queryPart);
@@ -44,7 +55,7 @@ export function parseHash(hash: string): HashState {
   const stars = Number(p.get('stars'));
   const days = Number(p.get('days'));
   const filters: Filters = {
-    tab: oneOf<TabId>(TABS, p.get('tab'), DEFAULT_FILTERS.tab),
+    tab: oneOf<TabId>(TABS, p.get('tab'), defaultTab),
     query: (p.get('q') ?? '').slice(0, 100),
     category: oneOf<CategoryId | 'all'>([...CATEGORY_IDS, 'all'], p.get('cat'), 'all'),
     language: p.get('lang')?.slice(0, 40) || 'all',
@@ -69,11 +80,14 @@ export function routePath(route: Route): string {
   }
 }
 
-/** Inverse of parseHash; default values are omitted to keep URLs short and shareable. */
+/**
+ * Inverse of parseHash; default values are omitted to keep URLs short and shareable. The landing
+ * view (Popular, no filters) is "#/"; every other view names its tab explicitly, so links keep
+ * working whatever the default tab is.
+ */
 export function buildHash(state: HashState): string {
   const f = state.filters;
   const p = new URLSearchParams();
-  if (f.tab !== DEFAULT_FILTERS.tab) p.set('tab', f.tab);
   if (f.query.trim()) p.set('q', f.query.trim());
   if (f.category !== 'all') p.set('cat', f.category);
   if (f.language !== 'all') p.set('lang', f.language);
@@ -84,6 +98,8 @@ export function buildHash(state: HashState): string {
   }
   if (f.sort !== DEFAULT_FILTERS.sort) p.set('sort', f.sort);
   if (state.demo) p.set('demo', '1');
+  const landing = state.route.name === 'home' && f.tab === DEFAULT_FILTERS.tab && p.toString() === '';
+  if (!landing) p.set('tab', f.tab);
   const qs = p.toString();
   return `#${routePath(state.route)}${qs ? `?${qs}` : ''}`;
 }

@@ -3,7 +3,8 @@ import { normalizeRepo, type NormalizedRepo } from './normalize';
 import { DEFAULT_BLOCKLIST, rejectReason, type CompiledBlocklist, type RejectReason } from './quality';
 import { DEFAULT_CAP, DEFAULT_QUOTAS, selectWithQuotas, type Quotas } from './capacity';
 import { assessRisk, DEFAULT_RISK_CONFIG, type HideCode, type PopularExclusionCode, type RiskConfig } from './risk';
-import type { CategoryId, Dataset, GitHubRepoItem, Repo, Review } from './types';
+import { inTab, languageOptions, sortRepos } from './filters';
+import type { CategoryId, Dataset, DatasetSummary, GitHubRepoItem, Repo, Review } from './types';
 
 export interface QueryResult {
   queryId: string;
@@ -196,6 +197,29 @@ export function buildRepos(results: QueryResult[], opts: BuildOptions): BuildRes
 }
 
 export const RECENT_DAYS = 7;
+/** Cards on the first page of a tab (App.tsx PAGE_SIZE); popular.json holds exactly one page. */
+export const FIRST_PAGE_SIZE = 24;
+
+/** Header figures of the full dataset, stored in every file so subsets show the same numbers. */
+export function summarize(repos: readonly Repo[], generatedAt: string): DatasetSummary {
+  const now = new Date(generatedAt).getTime();
+  return { new24h: repos.filter((r) => inTab(r, 'new24h', now)).length, languages: languageOptions(repos).length };
+}
+
+/** The Popular tab exactly as the app sorts it, after every filter of the pipeline. */
+export function popularRepos(dataset: Dataset): Repo[] {
+  const now = new Date(dataset.meta.generatedAt).getTime();
+  return sortRepos(dataset.repos.filter((r) => inTab(r, 'popular', now)), 'default', 'popular');
+}
+
+/**
+ * First page of the Popular tab (popular.json). It is the landing view, so the first load never
+ * shows an incomplete list, and the build prerenders the landing HTML from it.
+ */
+export function popularSubset(dataset: Dataset, size: number = FIRST_PAGE_SIZE): Dataset {
+  const all = popularRepos(dataset);
+  return { meta: { ...dataset.meta, subset: { kind: 'popular', total: all.length } }, repos: all.slice(0, size) };
+}
 
 /** Repos created in the last `days` days, for the fast first load (recent.json). */
 export function recentSubset(dataset: Dataset, days: number = RECENT_DAYS): Dataset {

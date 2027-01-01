@@ -3,6 +3,7 @@ import { useI18n } from '../i18n';
 import { translationSupported, translations } from '../lib/translate';
 
 const KEY = 'crr:translate';
+const noSubscribe = () => () => {};
 
 type Status = 'off' | 'preparing' | 'on' | 'failed';
 
@@ -18,7 +19,9 @@ const Ctx = createContext<TranslateValue>({ available: false, status: 'off', pro
 
 export function TranslationProvider({ children }: { children: ReactNode }) {
   const { locale } = useI18n();
-  const available = locale === 'es' && translationSupported();
+  // Unknown on the server: false while hydrating, then the browser's real answer.
+  const supported = useSyncExternalStore(noSubscribe, translationSupported, () => false);
+  const available = locale === 'es' && supported;
   const [status, setStatus] = useState<Status>('off');
   const [progress, setProgress] = useState(0);
 

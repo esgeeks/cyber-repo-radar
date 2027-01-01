@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { isHydrating } from '../lib/boot';
 
 const KEY = 'crr:favorites';
 
@@ -13,9 +14,11 @@ function read(): Set<string> {
 
 /** Favorites persisted in localStorage (keyed by owner/name) and synced across tabs. */
 export function useFavorites() {
-  const [favorites, setFavorites] = useState<Set<string>>(read);
+  // Over prerendered HTML the first render must match it (no favorites); they load right after.
+  const [favorites, setFavorites] = useState<Set<string>>(() => (isHydrating() ? new Set() : read()));
 
   useEffect(() => {
+    if (isHydrating()) setFavorites(read());
     const onStorage = (e: StorageEvent) => {
       if (e.key === KEY) setFavorites(read());
     };

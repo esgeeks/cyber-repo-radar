@@ -16,7 +16,8 @@ import {
 
 const NOW = new Date('2026-11-01T12:00:00.000Z').getTime();
 const ago = (days: number) => new Date(NOW - days * DAY).toISOString();
-const f = (o: Partial<Filters> = {}): Filters => ({ ...DEFAULT_FILTERS, ...o });
+// These tests exercise filter logic on the "Last 7 days" window (the default tab before Popular).
+const f = (o: Partial<Filters> = {}): Filters => ({ ...DEFAULT_FILTERS, tab: 'week', ...o });
 
 describe('inTab', () => {
   const fresh = makeRepo({ createdAt: ago(0.5), pushedAt: ago(0.1) });

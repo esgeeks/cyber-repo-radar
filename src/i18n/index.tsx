@@ -59,8 +59,9 @@ interface I18nValue {
 
 const I18nContext = createContext<I18nValue | null>(null);
 
-export function I18nProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>(initialLocale);
+/** `locale` is set by the build-time renderer, which has no URL to read the language from. */
+export function I18nProvider({ children, locale: forced }: { children: ReactNode; locale?: Locale }) {
+  const [locale, setLocaleState] = useState<Locale>(() => forced ?? initialLocale());
 
   const setLocale = useCallback((l: Locale) => {
     try {
