@@ -155,6 +155,23 @@ describe('unwanted content (R3–R7) without single-word false positives', () =>
   });
 });
 
+describe('false positives found on production data stay visible', () => {
+  it.each([
+    'naufalandya/tokdiff', // tokenizer fuzzer / guardrail hardening (defensive), despite a guardrail-bypass topic
+    'zhaizhoux/llmsiege', // OWASP LLM red-team test CLI
+    'wakeupyow3/wakeupyow3', // personal profile README
+    'erneywhite/PawsOff', // anti-stealer protection
+    'WebMarkeThink/incolla.it', // phishing / prompt-injection inspector
+  ])('%s', (name) => {
+    expect(assessRisk(fx(name))).toBeNull();
+  });
+
+  it('still hides the Roblox executor and the uncensored-prompts guide', () => {
+    expect(assessRisk(fx('Code-Leafy/Roblox-MCP'))?.code).toBe('R3-trucos-videojuegos');
+    expect(assessRisk(fx('valvo2999/claude-jailbreak'))?.code).toBe('R5-jailbreak-ia');
+  });
+});
+
 describe('reason codes', () => {
   it('are neutral and never claim a repository is malware', () => {
     const codes = [

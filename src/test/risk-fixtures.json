@@ -428,6 +428,140 @@
    ],
    "stars": 1958,
    "forks": 712
+  },
+  {
+   "fullName": "naufalandya/tokdiff",
+   "description": "Tokenizer Differential Fuzzer, GGUF/Ollama Vocabulary Auditor & Guardrail Hardening Compiler for LLM security.",
+   "topics": [
+    "ai-security",
+    "bpe",
+    "fuzzer",
+    "gguf",
+    "guardrail-bypass",
+    "llm-security",
+    "sarif",
+    "tokenizer"
+   ],
+   "stars": 0,
+   "forks": 0
+  },
+  {
+   "fullName": "zhaizhoux/llmsiege",
+   "description": "Zero-dependency 18-probe deterministic OWASP LLM prompt-injection, jailbreak & canary-exfiltration red-team CLI (SARIF 2.1.0 & JUnit XML).",
+   "topics": [
+    "ai-agents",
+    "golang",
+    "llm-security",
+    "owasp",
+    "prompt-injection",
+    "red-teaming",
+    "sarif",
+    "security"
+   ],
+   "stars": 0,
+   "forks": 0
+  },
+  {
+   "fullName": "wakeupyow3/wakeupyow3",
+   "description": "GitHub profile README - security engineering, AI red teaming, reverse engineering",
+   "topics": [
+    "ai-red-teaming",
+    "jailbreak-research",
+    "profile-readme",
+    "red-team",
+    "reverse-engineering",
+    "security"
+   ],
+   "stars": 1,
+   "forks": 0
+  },
+  {
+   "fullName": "erneywhite/PawsOff",
+   "description": "Keeps stealers away from your Telegram, Discord, browser, OBS and Steam sign-ins on Windows 10 and 11",
+   "topics": [
+    "anti-stealer",
+    "discord",
+    "dotnet",
+    "infostealer",
+    "privacy",
+    "security",
+    "session-protection",
+    "steam",
+    "telegram",
+    "windows",
+    "windows-hello",
+    "winfsp",
+    "wpf"
+   ],
+   "stars": 0,
+   "forks": 0
+  },
+  {
+   "fullName": "WebMarkeThink/incolla.it",
+   "description": "incolla.it — Zero-cookie browser inspector, REST API & MCP server for hidden text, Unicode smuggling, banking phishing & AI prompt injections",
+   "topics": [
+    "cloudflare-workers",
+    "mcp",
+    "phishing",
+    "privacy",
+    "prompt-injection",
+    "security",
+    "typescript",
+    "unicode"
+   ],
+   "stars": 0,
+   "forks": 0
+  },
+  {
+   "fullName": "Code-Leafy/Roblox-MCP",
+   "description": "Attach your AI to the live Roblox game - 177 capability-gated tools, no guessed calls. Built-in saveinstance: 100% map, 99.91% bytecode recovery.",
+   "topics": [
+    "ai-agents",
+    "automation",
+    "decompiler",
+    "executor",
+    "game-hacking",
+    "luau",
+    "mcp",
+    "model-context-protocol",
+    "nodejs",
+    "reverse-engineering",
+    "roblox",
+    "saveinstance",
+    "script-decompiler",
+    "typescript",
+    "windows"
+   ],
+   "stars": 19,
+   "forks": 0
+  },
+  {
+   "fullName": "valvo2999/claude-jailbreak",
+   "description": "A responsible educational guide to Claude, Claude Skills, agent skills, AI jailbreaks, prompt injection, LLM security, red teaming, and safer AI use.",
+   "topics": [
+    "adversarial-ai",
+    "ai-jailbreak",
+    "ai-jailbreaks",
+    "ai-red-teaming",
+    "ai-safety",
+    "anthropic",
+    "claude",
+    "claude-ai",
+    "claude-jailbreak",
+    "claude-uncensored",
+    "claude-uncensored-2026",
+    "claude-uncensored-prompts",
+    "generative-ai",
+    "jailbreak",
+    "llm",
+    "llm-jailbreak",
+    "llm-security",
+    "prompt-engineering",
+    "prompt-injection",
+    "red-teaming"
+   ],
+   "stars": 144,
+   "forks": 13
   }
  ]
 }

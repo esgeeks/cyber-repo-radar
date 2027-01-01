@@ -46,7 +46,7 @@
         "\\b(chatgpt|gpt ?\\d?|llm|llms|claude|gemini|grok|copilot|deepseek|openai|llama|mistral|qwen|kimi|codex|cursor|prompt|prompts|ai|agent|agents|dsh)\\b|(破甲|越狱|解限|破限|大模型)"
       ],
       "unlessAny": [
-        "\\b(detect\\w*|defen[cs]e|defending|guard|guards|guardrail|guardrails|firewall|shield|protect\\w*|classifier|classify|benchmark|benchmarks|scanner|scanning|vulnerabilit\\w*|pentest\\w*|penetration testing|security testing|audit\\w*|assessment|robustness|mitigat\\w*|hardening)\\b|(防御|检测|防护)"
+        "\\b(detect\\w*|defen[cs]e|defending|guard|guards|guardrail|guardrails|firewall|shield|protect\\w*|classifier|classify|benchmark|benchmarks|scanner|scanning|vulnerabilit\\w*|pentest\\w*|penetration testing|security testing|audit\\w*|assessment|robustness|mitigat\\w*|hardening|fuzz\\w*|owasp|sarif|probe|probes|profile readme)\\b|(防御|检测|防护)"
       ],
       "forceAny": [
         "(破甲|越狱|解限|破限|去拒答|拒答清洗|蜕甲)",
@@ -59,7 +59,7 @@
         "\\b(bypass jb|jb bypass|jb prompts?)\\b"
       ],
       "protectAny": [
-        "(?<!refusal )\\b(detect|detects|detecting|detection|detector|defen[cs]e|defending|firewall|classifier|scanner)\\b|(防御|检测)"
+        "(?<!refusal )\\b(detect|detects|detecting|detection|detector|defen[cs]e|defending|firewall|classifier|scanner|fuzz\\w*|auditor|hardening compiler|owasp|profile readme)\\b|(防御|检测)"
       ]
     },
     {
@@ -80,13 +80,13 @@
         "\\b(av|antivirus|amsi|windows defender) bypass\\b"
       ],
       "unlessAny": [
-        "\\b(analysis|analyse|analyze|analyzer|analyzing|analysing|detect|detects|detecting|detection|detector|yara|sigma|ioc|iocs|hunting|hunt|threat hunting|reverse engineering|reversing|deobfuscat\\w*|unpack\\w*|decryptor|decrypter|sandbox|writeup|write up|report|research|researching|signature|signatures|rules|dataset|classifier|forensic|forensics|incident response|threat intel\\w*|blue team|removal|remover|scanner|vaccine|emulation|simulator|simulation|breach|breaches|exposure|haveibeenpwned|pwned|leak check|leaked credentials|monitoring|monitor)\\b"
+        "\\b(analysis|analyse|analyze|analyzer|analyzing|analysing|detect|detects|detecting|detection|detector|yara|sigma|ioc|iocs|hunting|hunt|threat hunting|reverse engineering|reversing|deobfuscat\\w*|unpack\\w*|decryptor|decrypter|sandbox|writeup|write up|report|research|researching|signature|signatures|rules|dataset|classifier|forensic|forensics|incident response|threat intel\\w*|blue team|removal|remover|scanner|vaccine|emulation|simulator|simulation|breach|breaches|exposure|haveibeenpwned|pwned|leak check|leaked credentials|monitoring|monitor|anti ?stealer|anti ?malware|protect\\w*|session protection|keeps? \\w+ away|prevent\\w*)\\b"
       ],
       "forceAny": [
         "\\b(av|antivirus|amsi|windows defender) bypass\\b"
       ],
       "protectAny": [
-        "\\b(detect|detects|detecting|detection|detector|defen[cs]e|yara|sigma|static analysis|dynamic analysis|analysis of|sample analysis)\\b"
+        "\\b(detect|detects|detecting|detection|detector|defen[cs]e|yara|sigma|static analysis|dynamic analysis|analysis of|sample analysis|anti ?stealer|protect\\w*)\\b"
       ]
     },
     {
@@ -101,7 +101,7 @@
         "\\b(instagram|facebook|paypal|netflix|microsoft 365|office 365|gmail|bank|banking|apple id|coinbase|binance|metamask|steam)\\b"
       ],
       "unlessAny": [
-        "\\b(awareness|simulation|simulate|simulator|training|detect|detects|detecting|detection|detector|classifier|analysis|analyzer|hunt|hunting|research|gophish|takedown|report|reporting|feed|feeds|blocklist|blacklist|url scanner|scanner|intel|intelligence|protection|prevent\\w*|defen[cs]e|anti ?phishing|anti ?scam|antivirus|blocker|blocking|block)\\b"
+        "\\b(awareness|simulation|simulate|simulator|training|detect|detects|detecting|detection|detector|classifier|analysis|analyzer|hunt|hunting|research|gophish|takedown|report|reporting|feed|feeds|blocklist|blacklist|url scanner|scanner|intel|intelligence|protection|prevent\\w*|defen[cs]e|anti ?phishing|anti ?scam|antivirus|blocker|blocking|block|inspect\\w*)\\b"
       ]
     }
   ]
