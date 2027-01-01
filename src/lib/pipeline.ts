@@ -1,6 +1,7 @@
 import { classify, detectFlags, type CategoryRules, DEFAULT_RULES } from './classify';
 import { normalizeRepo, type NormalizedRepo } from './normalize';
 import { DEFAULT_BLOCKLIST, rejectReason, type CompiledBlocklist, type RejectReason } from './quality';
+import { DEFAULT_CAP, DEFAULT_QUOTAS, selectWithQuotas, type Quotas } from './capacity';
 import { assessRisk, DEFAULT_RISK_CONFIG, type HideCode, type PopularExclusionCode, type RiskConfig } from './risk';
 import type { CategoryId, Dataset, GitHubRepoItem, Repo, Review } from './types';
 
@@ -17,8 +18,10 @@ export interface BuildOptions {
   reviews?: Record<string, Review>;
   rules?: CategoryRules;
   blocklist?: CompiledBlocklist;
-  /** Keep repos from the previous dataset that were not returned this time, for up to this many hours. */
+  /** Keep repos from the previous dataset that were not returned this time, for up to this many hours (default 24). */
   retainHours?: number;
+  /** Places reserved per tab within the cap. */
+  quotas?: Quotas;
   /** Hard cap on the number of repos written (keeps the JSON small). */
   maxRepos?: number;
   risk?: RiskConfig;
@@ -45,7 +48,12 @@ export interface BuildStats {
   kept: number;
   /** Repositories removed by the risk rules, by code. */
   hidden: Partial<Record<HideCode, number>>;
+  /** Places used per tab quota (see capacity.ts). */
+  places?: { popular: number; updated: number; new: number; rest: number };
 }
+
+/** Stored repositories that a sync did not return are kept this long (was 72 h, which filled the cap). */
+export const RETAIN_HOURS = 24;
 
 interface Candidate {
   repo: NormalizedRepo;
@@ -71,8 +79,8 @@ export function buildRepos(results: QueryResult[], opts: BuildOptions): BuildRes
   const nowIso = opts.now.toISOString();
   const rules = opts.rules ?? DEFAULT_RULES;
   const blocklist = opts.blocklist ?? DEFAULT_BLOCKLIST;
-  const retainMs = (opts.retainHours ?? 72) * 3_600_000;
-  const maxRepos = opts.maxRepos ?? 3500;
+  const retainMs = (opts.retainHours ?? RETAIN_HOURS) * 3_600_000;
+  const maxRepos = opts.maxRepos ?? DEFAULT_CAP;
   const risk = opts.risk ?? DEFAULT_RISK_CONFIG;
   const stats: BuildStats = { itemsFetched: 0, unique: 0, rejected: {}, retained: 0, kept: 0, hidden: {} };
   const hidden: HiddenEntry[] = [];
@@ -177,18 +185,11 @@ export function buildRepos(results: QueryResult[], opts: BuildOptions): BuildRes
     stats.retained++;
   }
 
-  // 4. Size cap. Repos visible in some tab are kept first; within each group, newest first.
-  const nowMs = opts.now.getTime();
-  const priority = (r: Repo) => {
-    const created = (nowMs - new Date(r.createdAt).getTime()) / 86_400_000;
-    const pushed = (nowMs - new Date(r.pushedAt).getTime()) / 86_400_000;
-    if (created <= 30 || pushed <= 7 || (created <= 90 && r.stars >= 5)) return 0;
-    return 1;
-  };
-  const repos = [...out.values()]
-    .sort((a, b) => priority(a) - priority(b) || b.createdAt.localeCompare(a.createdAt) || a.id - b.id)
-    .slice(0, maxRepos)
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id - b.id);
+  // 4. Size cap with places reserved per tab (see capacity.ts), so Popular covers its 90 days and
+  //    Recently updated keeps old-but-active repositories.
+  const selection = selectWithQuotas([...out.values()], opts.now.getTime(), maxRepos, opts.quotas ?? DEFAULT_QUOTAS);
+  const repos = selection.repos;
+  stats.places = selection.used;
   stats.kept = repos.length;
   const keptIds = new Set(repos.map((r) => r.id));
   return { repos, stats, hidden, storedIds: [...storedIds].filter((id) => keptIds.has(id)) };

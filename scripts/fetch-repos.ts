@@ -195,7 +195,7 @@ async function main() {
   log(`✓ Wrote ${recent.repos.length} repos to recent.json`);
   log(
     `✓ Wrote ${repos.length} repos to ${OUTPUT} — fetched ${stats.itemsFetched}, unique ${stats.unique}, ` +
-      `retained ${stats.retained}, rejected ${JSON.stringify(stats.rejected)}`,
+      `retained ${stats.retained}, rejected ${JSON.stringify(stats.rejected)}, places per tab ${JSON.stringify(stats.places)}`,
   );
 
   // Private log (never written under public/): counts only in the public Actions log, names in the artifact.

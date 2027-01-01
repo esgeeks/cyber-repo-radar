@@ -135,3 +135,12 @@ describe('risk rules in the pipeline (point 5 of the plan: before publishing)', 
     expect(repos[0]!.popularEligible).toBeUndefined();
   });
 });
+
+describe('retention of stored repositories (24 hours by default)', () => {
+  it('keeps a stored repo seen 20 hours ago and drops one seen 30 hours ago', () => {
+    const recent = makeRepo({ id: 701, lastSeen: new Date(NOW.getTime() - 20 * 3_600_000).toISOString() });
+    const stale = makeRepo({ id: 702, lastSeen: new Date(NOW.getTime() - 30 * 3_600_000).toISOString() });
+    const { repos } = buildRepos([], { now: NOW, previous: [recent, stale] });
+    expect(repos.map((r) => r.id)).toEqual([701]);
+  });
+});
