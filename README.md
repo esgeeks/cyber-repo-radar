@@ -245,6 +245,10 @@ Las reglas R3–R7 combinan términos con contexto y tienen excepciones para el 
 - **Registro de ocultos:** cada ejecución sube `hidden-log.json` y `hidden-log.csv` como *artifact* de GitHub Actions (30 días de retención), con el código y el motivo de cada repo. No se publica en la web ni se guarda en el repositorio. Como el repositorio es público, cualquier usuario con sesión en GitHub puede descargarlo desde *Actions*.
 
 
+## Íconos
+
+`public/` contiene el logo en cuatro formatos, con URL estables en la raíz: `favicon.svg` (original), `favicon-96x96.png` (el formato que Google indica para los resultados de búsqueda), `favicon.ico` (16, 32 y 48 px, para otros servicios) y `apple-touch-icon.png` (180 px, fondo oscuro hasta los bordes). Se generaron a partir de `favicon.svg`, renderizado directamente en cada tamaño, y se guardan ya listos en el repositorio. Las 6 páginas los declaran en el `<head>`, y el build falla si falta alguno.
+
 ## Verificación en buscadores e IndexNow
 
 - `public/BingSiteAuth.xml` (Bing Webmaster Tools) y `public/yandex_1d00944996310cd7.html` (Yandex Webmaster) se publican en la raíz en cada despliegue, también en los automáticos. No van en el sitemap.
