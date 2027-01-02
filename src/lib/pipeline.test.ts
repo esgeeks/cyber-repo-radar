@@ -168,3 +168,38 @@ describe('manual block list (with reasons in the private log)', () => {
     expect(Object.keys(repos[0]!)).not.toContain('homepage');
   });
 });
+
+describe('buildRepos: stored repositories are re-classified', () => {
+  const lastSeen = new Date(NOW.getTime() - 3 * 3600_000).toISOString();
+  it('drops a stored off-topic repository and fixes the categories of the rest', () => {
+    const offTopic = makeRepo({ id: 901, fullName: 'a/study-tube', name: 'study-tube', description: 'Distraction-free YouTube study workstation for students', topics: ['cybersecurity', 'productivity'], categories: ['cybersecurity'], lastSeen });
+    const wrong = makeRepo({ id: 902, fullName: 'b/executioner', name: 'executioner', description: 'The agentic pentesting environment that lives on your machine', topics: ['pentesting', 'recon', 'red-team', 'bug-bounty'], categories: ['pentesting', 'red-team', 'osint', 'bug-bounty'], lastSeen });
+    const { repos, stats } = buildRepos([], { now: NOW, previous: [offTopic, wrong] });
+    expect(repos.map((r) => r.id)).toEqual([902]);
+    expect(repos[0]!.categories).toEqual(['pentesting', 'ai-security']);
+    expect(stats.rejected.irrelevant).toBe(1);
+  });
+  it('keeps a category a stored repository owed to a trusted README query', () => {
+    const readmeOnly = makeRepo({ id: 903, fullName: 'c/helper', name: 'helper', description: 'Benchmark target for offensive security agents', topics: [], categories: ['ai-security'], lastSeen });
+    expect(buildRepos([], { now: NOW, previous: [readmeOnly] }).repos[0]?.categories).toEqual(['ai-security']);
+  });
+  it('a failed trusted search (no results) does not remove or re-label stored repositories', () => {
+    const readmeOnly = makeRepo({ id: 904, fullName: 'd/helper', name: 'helper', description: 'Benchmark target for offensive security agents', topics: [], categories: ['ai-security'], lastSeen });
+    const failedTrusted = { queryId: 'ai-pentest-new', category: 'ai-security' as const, trust: true, items: [] };
+    for (const results of [[], [failedTrusted]]) expect(buildRepos(results, { now: NOW, previous: [readmeOnly] }).repos.map((r) => r.categories)).toEqual([['ai-security']]);
+  });
+  it('a stored repository returned again by another search keeps its README category when the README search fails', () => {
+    const prev = makeRepo({ id: 906, fullName: 'f/target', name: 'target', description: 'Benchmark target for offensive security agents', topics: [], categories: ['ai-security'], lastSeen });
+    const again = makeItem({ id: 906, full_name: 'f/target', description: 'Benchmark target for offensive security agents', topics: [] });
+    const otherSearch = result([again], 'cybersecurity');
+    const failedReadme = { queryId: 'ai-pentest-new', category: 'ai-security' as const, trust: true, items: [] };
+    expect(buildRepos([otherSearch, failedReadme], { now: NOW, previous: [prev] }).repos.find((r) => r.id === 906)?.categories).toEqual(['ai-security']);
+    // A new repository (not stored before) carries nothing.
+    const fresh = makeItem({ id: 907, full_name: 'g/target', description: 'Benchmark target for offensive security agents', topics: [] });
+    expect(buildRepos([result([fresh], 'cybersecurity')], { now: NOW }).repos.find((r) => r.id === 907)?.categories ?? []).not.toContain('ai-security');
+  });
+  it('a stored repository that only owed its category to a README search, with no visible security subject, leaves', () => {
+    const offTopic = makeRepo({ id: 905, fullName: 'e/list', name: 'list', description: 'Curated AI skills and tools for developers', topics: ['ai-tools'], categories: ['ai-security'], lastSeen });
+    expect(buildRepos([], { now: NOW, previous: [offTopic] }).repos).toEqual([]);
+  });
+});

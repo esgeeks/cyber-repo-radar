@@ -1,10 +1,17 @@
-import { classify, detectFlags, type CategoryRules, DEFAULT_RULES } from './classify';
+import queriesConfig from '../../config/queries.json';
+import { categoryEvidence, classify, detectFlags, type CategoryRules, DEFAULT_RULES } from './classify';
 import { normalizeRepo, type NormalizedRepo } from './normalize';
 import { blockReason, DEFAULT_BLOCKLIST, rejectReason, type CompiledBlocklist, type RejectReason } from './quality';
 import { DEFAULT_CAP, DEFAULT_QUOTAS, selectWithQuotas, type Quotas } from './capacity';
 import { assessRisk, DEFAULT_RISK_CONFIG, type HideCode, type PopularExclusionCode, type RiskConfig } from './risk';
 import { inTab, languageOptions, sortRepos } from './filters';
 import type { CategoryId, Dataset, DatasetSummary, GitHubRepoItem, Repo, Review } from './types';
+
+
+/** Categories of the configured trusted (README) queries. */
+export const TRUSTED_QUERY_CATEGORIES: ReadonlySet<CategoryId> = new Set(
+  (queriesConfig.queries as { category: CategoryId; trust?: boolean }[]).filter((q) => q.trust).map((q) => q.category),
+);
 
 export interface QueryResult {
   queryId: string;
@@ -18,6 +25,8 @@ export interface BuildOptions {
   previous?: Repo[];
   reviews?: Record<string, Review>;
   rules?: CategoryRules;
+  /** Categories of trusted (README) queries; defaults to those in config/queries.json. */
+  trustedCategories?: ReadonlySet<CategoryId>;
   blocklist?: CompiledBlocklist;
   /** Keep repos from the previous dataset that were not returned this time, for up to this many hours (default 24). */
   retainHours?: number;
@@ -124,11 +133,31 @@ export function buildRepos(results: QueryResult[], opts: BuildOptions): BuildRes
   stats.unique = candidates.size;
 
   const previousById = new Map((opts.previous ?? []).map((r) => [r.id, r]));
+  /**
+   * Categories of trusted (README) queries: a stored repo may owe a category to README text we cannot
+   * see. Taken from the configured queries, not from this sync's results, so a failed search never
+   * removes or re-labels stored repositories.
+   */
+  const trustedCategories = opts.trustedCategories ?? TRUSTED_QUERY_CATEGORIES;
   const storedIds = new Set<number>();
   const reviews = new Map(Object.entries(opts.reviews ?? {}).map(([k, v]) => [k.toLowerCase(), v]));
   const out = new Map<number, Repo>();
   /** Pipeline-only signals of the repos returned by this sync (never published). */
   const signals = new Map<number, RepoSignals>();
+
+  /**
+   * Classifies a repository. One that was already stored (previous) carries over a category it owed to
+   * a trusted README query, so a failed or incomplete README search never removes that category: only
+   * trusted categories, only with no visible evidence of that category, and (inside classify) only
+   * with visible security support. New repositories carry nothing.
+   */
+  const classifyWithCarry = (repo: Repo | Candidate['repo'], previous: Repo | undefined, hints: { hinted?: Set<CategoryId>; trusted?: Set<CategoryId> }): CategoryId[] => {
+    const categories = classify(repo, rules, hints);
+    if (!previous) return categories;
+    const seen = categoryEvidence(repo, rules);
+    const carried = previous.categories.filter((c) => trustedCategories.has(c) && !categories.includes(c) && !seen.has(c) && !hints.trusted?.has(c));
+    return carried.length ? classify(repo, rules, { ...hints, trusted: new Set([...(hints.trusted ?? []), ...carried]) }) : categories;
+  };
 
   // 2. Filter, classify and merge history.
   for (const { repo, hinted, trusted } of candidates.values()) {
@@ -139,7 +168,7 @@ export function buildRepos(results: QueryResult[], opts: BuildOptions): BuildRes
       continue;
     }
     signals.set(repo.id, { homepage: repo.homepage, ownerId: repo.ownerId });
-    const categories = classify(repo, rules, { hinted, trusted });
+    const categories = classifyWithCarry(repo, previousById.get(repo.id), { hinted, trusted });
     if (categories.length === 0) {
       reject('irrelevant');
       continue;
@@ -187,6 +216,13 @@ export function buildRepos(results: QueryResult[], opts: BuildOptions): BuildRes
       continue;
     }
     if (blocklist.patterns.some((re) => re.test(`${prev.name} ${prev.description ?? ''}`))) continue;
+    // Stored repositories are re-classified with the current rules too. A category that came from a
+    // trusted README query (not visible in the stored data) is carried over as that same hint.
+    const categories = classifyWithCarry(prev, prev, {});
+    if (categories.length === 0) {
+      reject('irrelevant');
+      continue;
+    }
     // Stored repositories are re-evaluated with the current rules on every sync.
     const verdict = assessRisk(prev, risk);
     if (verdict) {
@@ -197,7 +233,7 @@ export function buildRepos(results: QueryResult[], opts: BuildOptions): BuildRes
     const { review: _old, popularEligible: _pe, ...rest } = prev;
     void _old;
     void _pe;
-    out.set(prev.id, { ...rest, ...(review ? { review } : {}) });
+    out.set(prev.id, { ...rest, categories, flags: detectFlags(prev), ...(review ? { review } : {}) });
     storedIds.add(prev.id);
     stats.retained++;
   }
