@@ -319,7 +319,8 @@ function Radar({ sources, fullError, onRetry, filters, favorites, onToggleFavori
 
   return (
     <div className="space-y-6">
-      <section aria-labelledby="hero-title" className="space-y-4">
+      {/* From 1280 px the three figures sit to the right of the title (HTML order unchanged), so the cards start higher. */}
+      <section aria-labelledby="hero-title" className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_26rem] xl:items-end xl:gap-x-10">
         <div>
           {pageCategory && (
             <a href={portal} className="mb-3 inline-block font-mono text-xs text-muted hover:text-accent">
@@ -332,37 +333,40 @@ function Radar({ sources, fullError, onRetry, filters, favorites, onToggleFavori
           <h1 id="hero-title" className="mt-2 max-w-3xl text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
             {pageTexts?.h1 ?? t.hero.title}
           </h1>
-          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted sm:text-[15px]">{pageTexts?.intro ?? t.hero.intro}</p>
+          <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted sm:text-[17px]">{pageTexts?.intro ?? t.hero.intro}</p>
           {!pageCategory && (
-            <p className="mt-2 text-sm text-muted">
+            <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-muted">
               {t.page.lists}{' '}
-              {PAGE_CATEGORIES.map((c, i) => (
-                <span key={c}>
-                  {i > 0 && <span className="text-faint"> · </span>}
-                  <a href={`./${c}/`} className="text-accent-dim underline-offset-2 hover:text-accent hover:underline">
-                    {t.categories[c]}
-                  </a>
-                </span>
+              {PAGE_CATEGORIES.map((c) => (
+                <a
+                  key={c}
+                  href={`./${c}/`}
+                  className="inline-flex min-h-11 items-center rounded-md border border-line bg-panel/60 px-3 font-mono text-sm text-accent-dim transition-colors hover:border-accent/50 hover:bg-accent/10 hover:text-accent active:bg-accent/20 sm:min-h-8"
+                >
+                  {t.categories[c]}
+                </a>
               ))}
             </p>
           )}
         </div>
-        <dl className="grid grid-cols-3 gap-2 sm:max-w-xl">
+        <dl className="grid grid-cols-3 gap-2 sm:max-w-xl xl:max-w-none">
           {[
             // Only this label is tightened on very narrow screens ("NUEVOS 24H" did not fit at 320 px).
-            { label: t.stats.new24h, value: new24h, accent: true, narrow: 'max-[360px]:tracking-normal max-[360px]:text-[10px]' },
+            { label: t.stats.new24h, value: new24h, accent: true, narrow: 'max-[360px]:tracking-normal' },
             { label: t.stats.tracked, value: meta.repoCount, narrow: '' },
             { label: t.stats.languages, value: languageCount, narrow: '' },
           ].map((s) => (
-            <div key={s.label} className="panel px-3 py-2.5">
-              <dt className={`truncate font-mono text-[10.5px] tracking-wider text-muted uppercase ${s.narrow}`}>{s.label}</dt>
+            <div key={s.label} className="panel px-3 py-2.5 max-[360px]:px-2">
+              <dt className={`truncate font-mono text-xs tracking-wider text-muted uppercase ${s.narrow}`}>{s.label}</dt>
               <dd className={`mt-0.5 font-mono text-xl font-semibold ${s.accent ? 'text-accent' : 'text-ink'}`}>
                 {s.value.toLocaleString(locale)}
               </dd>
             </div>
           ))}
         </dl>
-        <SyncWarnings meta={meta} now={clock} />
+        <div className="xl:col-span-2 empty:hidden">
+          <SyncWarnings meta={meta} now={clock} />
+        </div>
       </section>
 
       <div className="relative">
@@ -380,9 +384,9 @@ function Radar({ sources, fullError, onRetry, filters, favorites, onToggleFavori
           autoComplete="off"
           spellCheck={false}
           maxLength={100}
-          className="field py-3 pr-12 pl-11 font-mono text-[15px]"
+          className="field py-3 pr-12 pl-11 font-mono text-base sm:text-[15px]"
         />
-        <kbd className="pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded border border-line px-1.5 font-mono text-[11px] text-faint sm:block">
+        <kbd className="pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded border border-line px-1.5 font-mono text-xs text-faint sm:block">
           /
         </kbd>
       </div>
@@ -425,16 +429,20 @@ function Radar({ sources, fullError, onRetry, filters, favorites, onToggleFavori
         </aside>
 
         <section id="results-panel" role="tabpanel" aria-labelledby={`tab-${filters.tab}`} aria-live="polite" aria-busy={query !== debouncedQuery}>
-          <TranslateToggle />
-          <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+          {/* The translate control appears after load (only in browsers that support it): it sits in this row,
+              which reserves its height, so it never pushes the cards down. */}
+          <div className="mb-4 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between xl:gap-x-3">
             <p className="text-sm text-muted">{t.tabHints[filters.tab]}</p>
-            <p className="font-mono text-xs text-faint">
-              {waitingForFull
-                ? '…'
-                : total === 1
-                  ? t.filters.oneResult
-                  : interpolate(t.filters.results, { count: total.toLocaleString(locale) })}
-            </p>
+            <div className="flex min-h-8 items-center justify-between gap-3 xl:justify-end">
+              <TranslateToggle />
+              <p className="font-mono text-xs text-faint">
+                {waitingForFull
+                  ? '…'
+                  : total === 1
+                    ? t.filters.oneResult
+                    : interpolate(t.filters.results, { count: total.toLocaleString(locale) })}
+              </p>
+            </div>
           </div>
 
           {waitingForFull && fullError ? (
@@ -490,7 +498,7 @@ function Radar({ sources, fullError, onRetry, filters, favorites, onToggleFavori
                       {t.states.loadMore}
                     </button>
                   )}
-                  <p className="font-mono text-[11px] text-faint">
+                  <p className="font-mono text-[13px] text-faint">
                     {interpolate(t.states.showing, { shown: shown.length, total })}
                   </p>
                 </div>
@@ -528,10 +536,10 @@ function TranslateToggle() {
         ? interpolate(t.translate.preparing, { pct: Math.round(progress * 100) })
         : t.translate.enable;
   return (
-    <div className="mb-4 flex min-w-0 items-center gap-2 rounded-md border border-line bg-panel/60 px-2.5 py-1.5 text-xs">
+    <span className="flex min-w-0 items-center gap-2">
       <button
         type="button"
-        className="shrink-0 rounded px-1.5 py-0.5 font-mono text-muted transition-colors hover:text-ink disabled:opacity-60 aria-pressed:text-accent"
+        className="shrink-0 rounded-md border border-line bg-panel/70 px-2 py-0.5 font-mono text-[13px] text-muted transition-colors hover:border-line-strong hover:text-ink disabled:opacity-60 aria-pressed:border-accent/60 aria-pressed:text-accent"
         aria-pressed={status === 'on'}
         disabled={status === 'preparing'}
         onClick={toggle}
@@ -539,13 +547,11 @@ function TranslateToggle() {
       >
         <span aria-hidden="true">↻</span> {label}
       </button>
-      {status === 'failed' ? (
-        <span className="min-w-0 truncate text-warn" role="status">
+      {status === 'failed' && (
+        <span className="min-w-0 truncate text-xs text-warn" role="status">
           {t.translate.failed}
         </span>
-      ) : (
-        <span className="hidden min-w-0 truncate text-faint sm:inline">{t.translate.hint}</span>
       )}
-    </div>
+    </span>
   );
 }

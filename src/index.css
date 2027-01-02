@@ -4,14 +4,15 @@
   --color-bg: #080d13;
   --color-panel: #0e1922;
   --color-panel-2: #12212d;
-  --color-line: #1c2e3d;
-  --color-line-strong: #29425a;
+  --color-line: #23384a;
+  --color-line-strong: #33506b;
   --color-accent: #00ff9c;
   --color-accent-dim: #00c278;
   --color-cyan: #38d9f5;
   --color-ink: #d9e5ee;
-  --color-muted: #8aa0b2;
-  --color-faint: #5d7487;
+  /* Secondary and dimmed text: at least 4.5:1 on every background they are used on (panel-2 included). */
+  --color-muted: #a9bccb;
+  --color-faint: #8098ab;
   --color-warn: #ffb547;
   --color-danger: #ff6b85;
 
@@ -78,17 +79,17 @@
   @apply rounded-lg border border-line bg-panel;
 }
 @utility chip {
-  @apply inline-flex items-center gap-1 rounded border border-line bg-panel-2 px-1.5 py-0.5 font-mono text-[11px] leading-4 text-muted;
+  @apply inline-flex items-center gap-1 rounded border border-line bg-panel-2 px-2 py-0.5 font-mono text-[13px] leading-5 text-muted;
 }
 @utility field {
-  @apply w-full rounded-md border border-line bg-bg px-3 py-2 text-sm text-ink placeholder:text-faint
+  @apply w-full rounded-md border border-line bg-bg px-3 py-2 text-base text-ink placeholder:text-faint sm:text-sm
     transition-colors hover:border-line-strong focus:border-accent focus:outline-none;
 }
 @utility label {
-  @apply mb-1.5 block font-mono text-[11px] tracking-wider text-muted uppercase;
+  @apply mb-1.5 block font-mono text-[13px] tracking-wider text-muted uppercase;
 }
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-md border px-3 py-2 font-mono text-xs font-medium
+  @apply inline-flex items-center justify-center gap-2 rounded-md border px-3 py-2 font-mono text-[13px] font-medium
     transition-colors disabled:cursor-not-allowed disabled:opacity-50;
 }
 @utility btn-primary {

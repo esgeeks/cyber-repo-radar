@@ -37,7 +37,7 @@ function DateRow({ icon, label, iso, now, accent }: { icon: ReactNode; label: st
     <div className="flex items-start gap-3 py-2.5">
       <span className={`mt-0.5 ${accent ? 'text-accent' : 'text-cyan'}`}>{icon}</span>
       <div className="min-w-0 flex-1">
-        <dt className="font-mono text-[11px] tracking-wider text-muted uppercase">{label}</dt>
+        <dt className="font-mono text-[13px] tracking-wider text-muted uppercase">{label}</dt>
         <dd className="text-sm text-ink">
           <time dateTime={iso}>{formatDateTime(iso, locale)}</time>
           <span className="ml-2 font-mono text-xs text-faint">({relativeTime(iso, locale, now)})</span>
@@ -119,7 +119,7 @@ export function RepoDetail({ repo, fullName, now, favorite, demo, filterHref, on
               </p>
               {translated && (
                 <p className="mt-2 border-l-2 border-line pl-3 text-sm text-muted">
-                  <span className="font-mono text-[11px] text-faint uppercase">{t.translate.original}: </span>
+                  <span className="font-mono text-xs text-faint uppercase">{t.translate.original}: </span>
                   {repo.description}
                 </p>
               )}
@@ -136,7 +136,7 @@ export function RepoDetail({ repo, fullName, now, favorite, demo, filterHref, on
                   },
                 ].map((m) => (
                   <div key={m.label} className="rounded-md border border-line bg-bg/60 px-3 py-2.5">
-                    <div className="flex items-center gap-1.5 font-mono text-[11px] tracking-wider text-muted uppercase">
+                    <div className="flex items-center gap-1.5 font-mono text-[13px] tracking-wider text-muted uppercase">
                       {m.icon}
                       {m.label}
                     </div>
@@ -144,7 +144,7 @@ export function RepoDetail({ repo, fullName, now, favorite, demo, filterHref, on
                   </div>
                 ))}
               </div>
-              <p className="mt-2 font-mono text-[11px] text-faint">
+              <p className="mt-2 font-mono text-[13px] text-faint">
                 {t.detail.metricsAsOf} {formatDateTime(repo.lastSeen, locale)}
               </p>
 

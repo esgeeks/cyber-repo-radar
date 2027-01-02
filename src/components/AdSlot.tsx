@@ -41,7 +41,7 @@ export function AdSlot({ slot, className = '' }: { slot: string | undefined; cla
   if (!CLIENT || !slot) return null;
   return (
     <aside className={`min-h-[100px] ${className}`} aria-label={t.ad.label}>
-      <p className="mb-1 font-mono text-[10px] tracking-wider text-faint uppercase">{t.ad.label}</p>
+      <p className="mb-1 font-mono text-xs tracking-wider text-faint uppercase">{t.ad.label}</p>
       <ins
         ref={ref}
         className="adsbygoogle block"

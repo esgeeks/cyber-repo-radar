@@ -40,8 +40,8 @@ export function Tabs({ active, counts, onSelect }: Props) {
   };
 
   return (
-    <div ref={scroller} className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0 [scrollbar-width:none]">
-      <div role="tablist" aria-label={t.tabs.label} className="flex min-w-max gap-1 border-b border-line">
+    <div ref={scroller} className="-mx-4 overflow-x-auto px-4 py-1 sm:mx-0 sm:px-1 [scrollbar-width:none]">
+      <div role="tablist" aria-label={t.tabs.label} className="flex min-w-max gap-2">
         {TABS.map((tab, i) => {
           const selected = tab === active;
           return (
@@ -58,18 +58,19 @@ export function Tabs({ active, counts, onSelect }: Props) {
               tabIndex={selected ? 0 : -1}
               onClick={() => onSelect(tab)}
               onKeyDown={(e) => onKeyDown(e, i)}
-              className={`relative flex items-center gap-2 px-3 py-2.5 font-mono text-[13px] whitespace-nowrap transition-colors ${
-                selected ? 'text-accent' : 'text-muted hover:text-ink'
+              className={`flex min-h-11 items-center gap-2 rounded-md border px-3 font-mono text-sm whitespace-nowrap transition-colors sm:min-h-10 ${
+                selected
+                  ? 'border-accent/70 bg-accent/10 text-accent'
+                  : 'border-line bg-panel/70 text-muted hover:border-line-strong hover:bg-panel-2 hover:text-ink active:bg-line'
               }`}
             >
               {tab === 'favorites' && <span aria-hidden="true">★</span>}
               {t.tabs[tab]}
               <span
-                className={`rounded px-1.5 py-px text-[10.5px] ${selected ? 'bg-accent/15 text-accent' : 'bg-panel-2 text-faint'}`}
+                className={`min-w-[4ch] rounded px-1.5 py-px text-center text-xs tabular-nums ${selected ? 'bg-accent/15 text-accent' : 'bg-panel-2 text-muted'}`}
               >
                 {counts[tab] ?? '…'}
               </span>
-              {selected && <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-accent" aria-hidden="true" />}
             </button>
           );
         })}

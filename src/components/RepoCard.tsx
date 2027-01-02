@@ -35,7 +35,7 @@ function RepoCardImpl({ repo, now, favorite, demo, detailHref, filterHref, onTog
           {repo.owner.slice(0, 2)}
         </div>
         <div className="min-w-0 flex-1">
-          <h3 className="font-mono text-[15px] leading-snug font-semibold">
+          <h3 className="font-mono text-base leading-snug font-semibold">
             <a
               href={detailHref}
               className="wrap-anywhere text-ink after:absolute after:inset-0 after:content-[''] hover:text-accent focus-visible:outline-none"
@@ -43,7 +43,7 @@ function RepoCardImpl({ repo, now, favorite, demo, detailHref, filterHref, onTog
               {repo.name}
             </a>
           </h3>
-          <p className="truncate font-mono text-xs text-muted">
+          <p className="truncate font-mono text-[13px] text-muted">
             <span className="text-faint">@</span>
             {repo.owner}
           </p>
@@ -54,7 +54,7 @@ function RepoCardImpl({ repo, now, favorite, demo, detailHref, filterHref, onTog
                 href={filterHref({ category: c })}
                 onClick={scrollToResults}
                 title={interpolate(t.card.filterCategory, { name: t.categories[c] })}
-                className="relative z-10 rounded font-mono text-[11px] text-accent-dim hover:text-accent hover:underline"
+                className="relative z-10 rounded font-mono text-[13px] text-accent-dim hover:text-accent hover:underline"
               >
                 #{t.categories[c]}
               </a>
@@ -76,13 +76,13 @@ function RepoCardImpl({ repo, now, favorite, demo, detailHref, filterHref, onTog
       </header>
 
       <p
-        className={`mt-3 line-clamp-3 text-sm leading-relaxed ${repo.description ? 'text-ink/85' : 'text-faint italic'}`}
+        className={`mt-3 line-clamp-3 text-[15px] leading-relaxed ${repo.description ? 'text-ink/85' : 'text-faint italic'}`}
         title={translated ? `${t.translate.original}: ${repo.description}` : undefined}
         lang={translated ? 'es' : undefined}
       >
         {translated ?? repo.description ?? t.card.noDescription}
       </p>
-      {translated && <p className="mt-1 font-mono text-[10.5px] text-faint">↻ {t.translate.badge}</p>}
+      {translated && <p className="mt-1 font-mono text-xs text-faint">↻ {t.translate.badge}</p>}
 
       {(repo.flags.includes('poc') || repo.review) && (
         <div className="mt-3 flex flex-wrap gap-1.5">
@@ -118,7 +118,7 @@ function RepoCardImpl({ repo, now, favorite, demo, detailHref, filterHref, onTog
       )}
 
       <div className="mt-auto pt-4">
-        <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 border-t border-line pt-3 font-mono text-[11.5px]">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 border-t border-line pt-3 font-mono text-[13px]">
           <div className="col-span-2 flex items-center gap-1.5 text-muted" title={`${t.card.created}: ${formatDate(repo.createdAt, locale)}`}>
             <BirthIcon size={13} className="text-cyan" />
             <span className="sr-only">{t.card.created}: </span>
@@ -135,26 +135,25 @@ function RepoCardImpl({ repo, now, favorite, demo, detailHref, filterHref, onTog
               <time dateTime={repo.pushedAt}>{relativeTime(repo.pushedAt, locale, now)}</time>
             </span>
           </div>
-          <div className="flex items-center gap-3 text-muted">
+          {/* Stars, forks, language and the GitHub link wrap onto a second line instead of overlapping. */}
+          <div className="col-span-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-muted">
             <span className="flex items-center gap-1" title={`${repo.stars} ${t.card.stars}`}>
-              <StarIcon size={13} />
+              <StarIcon size={14} />
               <span className="sr-only">{t.card.stars}: </span>
               <span>{compactNumber(repo.stars, locale)}</span>
             </span>
             <span className="flex items-center gap-1" title={`${repo.forks} ${t.card.forks}`}>
-              <ForkIcon size={13} />
+              <ForkIcon size={14} />
               <span className="sr-only">{t.card.forks}: </span>
               <span>{compactNumber(repo.forks, locale)}</span>
             </span>
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <span className="flex min-w-0 items-center gap-1.5 text-muted">
+            <span className="flex min-w-0 items-center gap-1.5">
               <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: languageColor(repo.language) }} aria-hidden="true" />
               <span className="sr-only">{t.detail.language}: </span>
               <span className="truncate">{repo.language ?? '—'}</span>
             </span>
             {demo ? (
-              <span className="relative z-10 text-faint" title={t.demo.linkDisabled}>
+              <span className="relative z-10 ml-auto text-faint" title={t.demo.linkDisabled}>
                 <ExternalIcon size={14} />
               </span>
             ) : (
@@ -162,10 +161,10 @@ function RepoCardImpl({ repo, now, favorite, demo, detailHref, filterHref, onTog
                 href={repo.url}
                 target="_blank"
                 rel="noopener noreferrer nofollow ugc"
-                className="relative z-10 flex items-center gap-1 text-muted hover:text-accent"
+                className="relative z-10 ml-auto flex items-center gap-1 whitespace-nowrap text-muted hover:text-accent"
                 aria-label={`${t.detail.open}: ${repo.fullName}`}
               >
-                {t.card.openGithub} <ExternalIcon size={13} />
+                {t.card.openGithub} <ExternalIcon size={14} />
               </a>
             )}
           </div>

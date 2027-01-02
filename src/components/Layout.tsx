@@ -18,7 +18,7 @@ export function Header({ route, homeHref, aboutHref, privacyHref, right }: Heade
     <a
       href={href}
       aria-current={active ? 'page' : undefined}
-      className={`rounded px-2 py-1 font-mono text-xs transition-colors ${active ? 'text-accent' : 'text-muted hover:text-ink'}`}
+      className={`rounded px-2 py-1 font-mono text-sm transition-colors ${active ? 'text-accent' : 'text-muted hover:text-ink'}`}
     >
       {label}
     </a>
@@ -33,7 +33,7 @@ export function Header({ route, homeHref, aboutHref, privacyHref, right }: Heade
             <span className="block truncate font-mono text-xs font-bold tracking-[0.08em] text-ink sm:text-sm sm:tracking-[0.18em]">
               CYBER<span className="text-accent">_</span>REPO<span className="text-accent">_</span>RADAR
             </span>
-            <span className="hidden truncate text-[11px] text-faint md:block">{t.header.tagline}</span>
+            <span className="hidden truncate text-xs text-faint md:block">{t.header.tagline}</span>
           </span>
         </a>
         <nav className="ml-auto hidden items-center gap-1 sm:flex" aria-label="Main">
@@ -46,7 +46,7 @@ export function Header({ route, homeHref, aboutHref, privacyHref, right }: Heade
           <button
             type="button"
             onClick={() => setLocale(locale === 'en' ? 'es' : 'en')}
-            className="rounded-md border border-line px-2 py-1.5 font-mono text-[11px] text-muted transition-colors hover:border-line-strong hover:text-ink"
+            className="rounded-md border border-line px-2 py-1.5 font-mono text-xs text-muted transition-colors hover:border-line-strong hover:text-ink"
             aria-label={t.header.switchLang}
             title={t.header.switchLang}
           >

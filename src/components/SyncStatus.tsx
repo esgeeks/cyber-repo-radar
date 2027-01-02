@@ -10,7 +10,7 @@ export function SyncBadge({ meta, now }: { meta: DatasetMeta; now: number }) {
   const color = state === 'fresh' ? 'bg-accent' : state === 'stale' ? 'bg-warn' : 'bg-danger';
   return (
     <div
-      className="flex items-center gap-2 rounded-md border border-line bg-panel px-2.5 py-1.5 font-mono text-[11px] whitespace-nowrap text-muted"
+      className="flex items-center gap-2 rounded-md border border-line bg-panel px-2.5 py-1.5 font-mono text-xs whitespace-nowrap text-muted"
       title={`${t.sync.label}: ${formatDateTime(meta.generatedAt, locale)} · ${t.sync.nextHint}`}
     >
       <span className="relative flex size-2">
