@@ -18,12 +18,16 @@
  *   MAX_README_FETCHES    README files read per run for the coordinated-network rule (default 30; raw
  *                         files, not API requests)
  *   MAX_TEMPLATE_READMES  README files read per run for the download-template rule (default 20; raw files)
+ *   MAX_COPY_LOOKUPS      owner accounts looked up per run for the copy-with-installer rule (default 20;
+ *                         only repositories with two download/install topics made from their own name)
+ *   MAX_COPY_READMES      README files read per run for that rule (default 10; raw files)
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import queriesConfig from '../config/queries.json';
 import reviewsConfig from '../config/reviews.json';
 import { PAGE_CATEGORIES, popularFile } from '../src/lib/pages';
+import { assessCopyInstaller, ownNameInstallTopics } from '../src/lib/copy-installer';
 import { downloadSiteFromHomepage, downloadSiteFromReadme, hasDownloadTemplate } from '../src/lib/download-template';
 import { findNetworks, matchRemembered, OWNER_ID_MARGIN, readmeSites, rememberNetworks, sharedSites, siteKey, type NetworkRepo, type RememberedNetwork } from '../src/lib/network';
 import { buildRepos, popularSubset, recentSubset, RECENT_DAYS, summarize, type HiddenEntry, type QueryResult, type RepoSignals } from '../src/lib/pipeline';
@@ -51,6 +55,8 @@ const MAX_ACCOUNT_LOOKUPS = intEnv('MAX_ACCOUNT_LOOKUPS', 400);
 const MAX_NETWORK_LOOKUPS = intEnv('MAX_NETWORK_LOOKUPS', 60);
 const MAX_README_FETCHES = intEnv('MAX_README_FETCHES', 30);
 const MAX_TEMPLATE_READMES = intEnv('MAX_TEMPLATE_READMES', 20);
+const MAX_COPY_LOOKUPS = intEnv('MAX_COPY_LOOKUPS', 20);
+const MAX_COPY_READMES = intEnv('MAX_COPY_READMES', 10);
 const MAX_FAILED_RATIO = 0.5;
 const SEARCH_RESULT_CAP = 1000;
 
@@ -290,6 +296,33 @@ async function main() {
   }
   repos = repos.filter((r) => !templateHidden.has(r.id));
   log(`Download templates: ${templateHidden.size} repos hidden, ${templateReadmes} READMEs read`);
+
+  // 1d. R12 — copies with their own installer: two download/install topics made from the repository's
+  //     own name AND an account created shortly before the repository AND one more signal (description
+  //     starting with Install/Download, description copied from an older or more starred repository, or
+  //     a README pointing to an installer in its own releases). Accounts are looked up (cached) only for
+  //     repositories that already have the topics; an account date that cannot be checked hides nothing.
+  let copyLookups = 0;
+  let copyLookupErrors = 0;
+  let copyReadmes = 0;
+  const copyHidden = new Set<number>();
+  for (const r of repos) {
+    if (ownNameInstallTopics(r.name, r.topics).length < 2) continue;
+    if (!createdAtOf(r.owner) && copyLookups < MAX_COPY_LOOKUPS) {
+      copyLookups++;
+      if (!(await lookupAccount(r.owner))) copyLookupErrors++;
+    }
+    let verdict = assessCopyInstaller({ repo: r, accountCreatedAt: createdAtOf(r.owner), others: repos });
+    if (!verdict.hide && verdict.needsReadme && copyReadmes < MAX_COPY_READMES) {
+      copyReadmes++;
+      verdict = assessCopyInstaller({ repo: r, accountCreatedAt: createdAtOf(r.owner), others: repos, readme: await fetchReadme(r.fullName) });
+    }
+    if (!verdict.hide) continue;
+    copyHidden.add(r.id);
+    hiddenLog.push({ id: r.id, fullName: r.fullName, code: 'R12-copia-instalador-propio', detail: verdict.signals.join('; '), stars: r.stars, forks: r.forks, createdAt: r.createdAt, source: built.storedIds.includes(r.id) ? 'stored' : 'new' });
+  }
+  repos = repos.filter((r) => !copyHidden.has(r.id));
+  log(`Copies with own installer: ${copyHidden.size} repos hidden, ${copyLookups} account lookups (${copyLookupErrors} failed), ${copyReadmes} READMEs read`);
 
   // 2. Popular tab: account age (cached between runs) and 50–99 stars without forks.
   const owners = ownersToLookUp(repos, accounts, now.getTime(), MAX_ACCOUNT_LOOKUPS);
