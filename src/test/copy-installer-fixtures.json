@@ -1,0 +1,332 @@
+{
+  "$comment": "Real data (2 Jan 2027) of five copies with their own installer, used only as test cases for R12: metadata from the GitHub API, the Install section of their README as plain text when it was read, and the account creation time (upper bound found with the user search API). They are also blocked by M1. The original of blackbird is listed as antoniaci/blackbird (the API no longer finds p1ngul1n0/blackbird).",
+  "copies": [
+    {
+      "id": 1488664703,
+      "fullName": "BugHunter-claude/claude-BugHunter",
+      "name": "claude-BugHunter",
+      "description": "Install claude-BugHunter - a Claude Code skill bundle for bug hunting and external red-team work - 85 skills, 16 slash commands, 681 disclosed-report patterns curated across 24 core vulnerability classes, plus enterprise identity + infrastructure attack matrices.",
+      "topics": [
+        "claude-bughunter-downloader",
+        "claude-bughunter-installer",
+        "download-claude-bughunter",
+        "install-claude-bughunter"
+      ],
+      "stars": 3,
+      "createdAt": "2026-12-08T15:34:47.000Z",
+      "accountCreatedAt": "2026-12-08T15:32:15Z",
+      "readmeInstall": "## Install\n\n[View all releases](../../releases)\n\n| Platform | Download | Run |\n|----------|----------|-----|\n| **Windows x64** | [claude-bughunter-x64.7z](../../releases) | Run installer → launch claude-bughunter |\n| **Linux x64** | [claude-bughunter-Linux-x64.run](../../releases) | `chmod +x` → run installer |\n| **macOS Apple Silicon** | [claude-bughunter-macOS-arm64.dmg](../../releases) | Open DMG → drag to Applications |"
+    },
+    {
+      "id": 1490540475,
+      "fullName": "cvedeck/cvedeck",
+      "name": "cvedeck",
+      "description": "Install cvedeck - every public vulnerability, exploit and patch in one offline desktop library for CTF players and pentesters: NVD, KEV, EPSS, Exploit-DB, Metasploit, nuclei, ATT&CK, Vulhub, Claude assistant.",
+      "topics": [
+        "cvedeck",
+        "cvedeck-downloader",
+        "cvedeck-installer",
+        "download-cvedeck",
+        "exploit",
+        "install-cvedeck",
+        "mitre-attack",
+        "pentesting"
+      ],
+      "stars": 9,
+      "createdAt": "2026-12-09T22:52:25.000Z",
+      "accountCreatedAt": "2026-12-09T22:51:18Z",
+      "readmeInstall": "## Install\n\n[View all releases](../../releases)\n\n| Platform | Download | Run |\n|----------|----------|-----|\n| **Windows x64** | [CVEDeck-x64.7z](../../releases) | Run installer → launch CVEDeck |\n| **Linux x64** | [CVEDeck-Linux-x64.run](../../releases) | `chmod +x` → run installer |\n\nOn first launch CVEDeck downloads everything: roughly 1 GB of feeds and 20–40 minutes, depending on your connection. Later syncs are incremental (HTTP caching, seconds to minutes) and run automatically every 12 hours by default."
+    },
+    {
+      "id": 1491956852,
+      "fullName": "decepticon-lightweight/decepticon",
+      "name": "decepticon",
+      "description": "Download decepticon lightweight installer - autonomous Hacking Agent for Red Team",
+      "topics": [
+        "decepticon",
+        "decepticon-downloader",
+        "decepticon-installer",
+        "download-decepticon",
+        "install-decepticon"
+      ],
+      "stars": 2,
+      "createdAt": "2026-12-10T23:24:49.000Z",
+      "accountCreatedAt": "2026-12-10T23:23:00Z",
+      "readmeInstall": "## Install\n\n[View all releases](../../releases)\n\n| Platform | Download | Run |\n|----------|----------|-----|\n| **Windows x64** | [Decepticon-x64.7z](../../releases) | Run installer → launch Decepticon |\n| **Linux x64** | [Decepticon-Linux-x64.run](../../releases) | `chmod +x` → run installer |\n| **macOS Apple Silicon** | [Decepticon-macOS-arm64.dmg](../../releases) | Open DMG → drag to Applications |\n\n**Prerequisites**: Docker and Docker Compose v2.\n\nThe default start brings up the local core services (LiteLLM, PostgreSQL,\nNeo4j, Skillogy, LangGraph, and sandbox) and launches the terminal CLI.\nSpecialist workloads (BloodHound CE, Sliver C2, REA/Ghidra) start on demand.\n\n### Inside the interactive CLI\n\nType `/` to browse commands, select with Up/Down, then press Enter. Tab completes\nthe selected command; aliases also appear in help and autocomplete.\n\n| Command | Use |\n|---------|-----|\n| `/help`, `/shortcuts` | Discover commands or keyboard shortcuts |\n| `/model`, `/status` | Choose a configured model or inspect session connections |\n| `/plan` | Enter optional Plan mode, then send your planning message |\n| `/mode red`, `/mode blue` | Return to Red or select Blue investigation |\n| `/new` | Start a fresh conversation in the same engagement and mode when idle |\n| `/sessions`, `/resume` | Browse saved conversations or continue paused work |\n| `/version` (`/about`), `/pwd` (`/cwd`) | Check the running version and workspace paths |\n| `/quit`, `/exit` | Leave the chat; services and server work keep running |\n\nEnter sends; Shift+Enter, Alt+Enter or Ctrl+J adds a line. Up/Down recalls input\nhistory at the first/last input row; Ctrl+R searches it. Esc closes focused UI\nfirst, then pauses active work; `/resume` continues it. Ctrl+A moves to the start\nof the current line. Use `/queue` to review waiting messages before `/new`.\n\n`/new` preserves saved conversations and terminal scrollback; it does not create\nanother engagement or change target authorization. `/plan` and `/new` take no\narguments.\n\nThe new shortcuts and slash conveniences above describe current `main`, including\nunreleased changes. A source merge does not update installed images.\n\n### Use from Claude Code or Codex\n\nAfter starting Decepticon, register its MCP server in your coding agent:\n\n```bash\nclaude mcp add --scope user decepticon -- decepticon mcp serve\ncodex mcp add decepticon -- decepticon mcp serve\n```\n\nUse the command for the coding agent you have installed, then run\n`decepticon skill install` to add the operator guide to both agents.\n\n---"
+    },
+    {
+      "id": 1480711340,
+      "fullName": "gguf-radar/gguf-radar",
+      "name": "gguf-radar",
+      "description": "Install gguf-radar - checks LLM model files for hidden malware and poisoned chat templates without running them, and builds clean copies of GGUF files.",
+      "topics": [
+        "ai-security",
+        "gguf",
+        "gguf-radar",
+        "llm-security",
+        "malware-analysis",
+        "safetensors",
+        "supply-chain-security"
+      ],
+      "stars": 2,
+      "createdAt": "2026-12-02T12:35:21.000Z",
+      "accountCreatedAt": "2026-12-02T12:29:18Z",
+      "readmeInstall": null
+    },
+    {
+      "id": 1450237444,
+      "fullName": "blackbird-app/blackbird",
+      "name": "blackbird",
+      "description": "Install blackbird - an OSINT tool to search for accounts by username and email in social networks.",
+      "topics": [
+        "blackbird",
+        "blackbird-ai",
+        "blackbird-app",
+        "blackbird-bot",
+        "blackbird-downloader",
+        "blackbird-installer",
+        "blackbird-pro",
+        "download-blackbird",
+        "install-blackbird"
+      ],
+      "stars": 3,
+      "createdAt": "2026-11-08T11:55:36.000Z",
+      "accountCreatedAt": "2026-11-08T11:52:43Z",
+      "readmeInstall": null
+    }
+  ],
+  "originals": [
+    {
+      "id": 1229774092,
+      "fullName": "elementalsouls/Claude-BugHunter",
+      "name": "Claude-BugHunter",
+      "description": "A Claude Code skill bundle for bug hunting and external red-team work - 88 skills, 17 slash commands, 681 disclosed-report patterns curated across 24 core vulnerability classes, plus enterprise identity + infrastructure attack matrices.",
+      "topics": [
+        "ai-security",
+        "anthropic",
+        "application-security",
+        "bug-bounty",
+        "bugbounty",
+        "bugcrowd",
+        "claude",
+        "claude-code",
+        "claude-skills",
+        "ethical-hacking",
+        "hackerone",
+        "offensive-security",
+        "pentesting",
+        "red-team",
+        "security-tools",
+        "web-security"
+      ],
+      "stars": 41500,
+      "createdAt": "2026-05-05T11:22:32.000Z"
+    },
+    {
+      "id": 1484474139,
+      "fullName": "HACKER2025998/cvedeck",
+      "name": "cvedeck",
+      "description": "Every public vulnerability, exploit and patch in one offline desktop library for CTF players and pentesters: NVD, KEV, EPSS, Exploit-DB, Metasploit, nuclei, ATT&CK, Vulhub, Claude assistant.",
+      "topics": [
+        "ctf",
+        "cve",
+        "cybersecurity",
+        "exploit",
+        "mitre-attack",
+        "pentesting",
+        "rust",
+        "security-tools",
+        "tauri",
+        "vulnerability"
+      ],
+      "stars": 574,
+      "createdAt": "2026-12-05T08:42:29.000Z"
+    },
+    {
+      "id": 997390194,
+      "fullName": "BitterSecurity/Decepticon",
+      "name": "Decepticon",
+      "description": "Autonomous Hacking Agent for Red Team",
+      "topics": [
+        "agent",
+        "ai",
+        "ai-penetration-testing",
+        "aof",
+        "autonomous-exploit-testing",
+        "cybersecurity",
+        "generative-ai",
+        "hacking",
+        "langchain",
+        "langgraph",
+        "llm",
+        "pentest",
+        "pentesting"
+      ],
+      "stars": 34386,
+      "createdAt": "2025-06-06T12:55:02.000Z"
+    },
+    {
+      "id": 1474678664,
+      "fullName": "Root0ne/gguf-radar",
+      "name": "gguf-radar",
+      "description": "Checks LLM model files for hidden malware and poisoned chat templates without running them, and builds clean copies of GGUF files.",
+      "topics": [
+        "ai-security",
+        "gguf",
+        "llm-security",
+        "malware-analysis",
+        "safetensors",
+        "supply-chain-security",
+        "yara"
+      ],
+      "stars": 1084,
+      "createdAt": "2026-11-27T16:43:35.000Z"
+    },
+    {
+      "id": 489384246,
+      "fullName": "antoniaci/blackbird",
+      "name": "blackbird",
+      "description": "An OSINT tool to search for accounts by username and email in social networks.",
+      "topics": [],
+      "stars": 11527,
+      "createdAt": "2022-05-06T14:25:44.000Z"
+    }
+  ],
+  "legitimate": [
+    {
+      "id": 1507861439,
+      "fullName": "Epqarinu/TrapTrace",
+      "name": "TrapTrace",
+      "description": "Self-hosted Canary Tokens with explainable detection, tamper-evident evidence chains, and offline verification.",
+      "topics": [
+        "blue-team",
+        "blue-team-tool",
+        "canary-tokens",
+        "canarytokens",
+        "canarytokens-download",
+        "canarytokens-features",
+        "canarytokens-setup",
+        "cybersecurity",
+        "cybersecurity-portfolio",
+        "cybersecurity-projects",
+        "cybersecurity-tools",
+        "dfir",
+        "dfir-tools",
+        "digital-forensics",
+        "digital-forensics-tool",
+        "digital-forensics-tool-set",
+        "ed25519",
+        "honeytokens",
+        "opentimestamps",
+        "python"
+      ],
+      "stars": 4,
+      "createdAt": "2026-12-22T23:21:36.000Z"
+    },
+    {
+      "id": 1519903026,
+      "fullName": "ayushrajdev9-dev/open-arsenal",
+      "name": "open-arsenal",
+      "description": "Open-source directory & web app of 82+ best free developer tools, AI agent skills, MCP servers, local AI, cybersecurity, game engines & zero-cost hosting. Made by Ayush Rajdev.",
+      "topics": [
+        "agent-skills",
+        "ai-agents",
+        "awesome-list",
+        "cybersecurity",
+        "developer-tools",
+        "directory",
+        "free-hosting",
+        "free-tools",
+        "github-pages",
+        "local-ai",
+        "mcp",
+        "mcp-servers",
+        "open-source"
+      ],
+      "stars": 0,
+      "createdAt": "2026-12-31T20:29:04.000Z"
+    },
+    {
+      "id": 1482827428,
+      "fullName": "AvalancheTurkey/Claude-BugHunter-Lite",
+      "name": "Claude-BugHunter-Lite",
+      "description": "Community fork of Claude-BugHunter — the Claude Code skill bundle for bug hunting and red-team work, trimmed to a fast 25-skill core with offline pattern packs.",
+      "topics": [
+        "ai-security",
+        "bug-bounty",
+        "claude-code",
+        "claude-skills",
+        "fork",
+        "pentesting",
+        "red-team",
+        "security",
+        "skills"
+      ],
+      "stars": 46,
+      "createdAt": "2026-12-04T00:15:49.000Z"
+    },
+    {
+      "id": 524696259,
+      "fullName": "ipverse/as-metadata",
+      "name": "as-metadata",
+      "description": "Download autonomous system list organized by ASN",
+      "topics": [
+        "asn",
+        "asn-lookup",
+        "autonomous-system-numbers",
+        "autonomous-systems",
+        "bgp",
+        "osint"
+      ],
+      "stars": 119,
+      "createdAt": "2022-08-14T14:36:39.000Z"
+    },
+    {
+      "id": 433699739,
+      "fullName": "ipverse/as-ip-blocks",
+      "name": "as-ip-blocks",
+      "description": "Download IP block lists by ASN - network provider addresses, updated daily",
+      "topics": [
+        "asn-lookup",
+        "autonomous-system-numbers",
+        "bgp",
+        "bgp-announcements",
+        "blocklist",
+        "ip-block",
+        "ipv4",
+        "ipv6",
+        "networking",
+        "networks",
+        "osint",
+        "routing"
+      ],
+      "stars": 564,
+      "createdAt": "2021-12-01T05:47:32.000Z"
+    },
+    {
+      "id": 61200117,
+      "fullName": "instaloader/instaloader",
+      "name": "instaloader",
+      "description": "Download pictures (or videos) along with their captions and other metadata from Instagram.",
+      "topics": [
+        "downloader",
+        "instagram",
+        "instagram-client",
+        "instagram-downloader",
+        "instagram-feed",
+        "instagram-metadata",
+        "instagram-photos",
+        "instagram-scraper",
+        "instagram-stories",
+        "instagram-user-photos",
+        "instaloader",
+        "osint",
+        "osint-python",
+        "pictures",
+        "videos"
+      ],
+      "stars": 14256,
+      "createdAt": "2016-06-15T10:40:37.000Z"
+    }
+  ]
+}
