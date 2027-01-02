@@ -25,6 +25,7 @@ export type HideCode =
   | 'R10-datos-personales-filtrados'
   | 'R11-plantilla-descarga'
   | 'R12-copia-instalador-propio'
+  | 'R13-descarga-pagina-codigo-oculto'
   | 'M1-bloqueo-manual';
 
 /** Codes for repositories that stay visible but are kept out of the Popular tab. */
