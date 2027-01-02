@@ -11,7 +11,7 @@ import { dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { CATEGORY_PAGES, PAGE_CATEGORIES, pagePath, popularFile, type PageCategory } from '../src/lib/pages';
 import { popularSubset } from '../src/lib/pipeline';
-import { categoryPageTemplate, checkRenderedMarkup, injectPrerender, validatePopularData } from '../src/lib/prerender';
+import { categoryPageTemplate, checkIconLinks, checkRenderedMarkup, ICONS, injectPrerender, validatePopularData } from '../src/lib/prerender';
 import type { Boot } from '../src/lib/boot';
 import type { Dataset } from '../src/lib/types';
 
@@ -54,11 +54,14 @@ for (const category of [null, ...PAGE_CATEGORIES]) {
     checkRenderedMarkup(markup);
     const file = `dist/${pagePath(locale, category)}index.html`;
     await mkdir(dirname(file), { recursive: true });
-    await writeFile(file, injectPrerender(template, markup, boot));
+    const page = injectPrerender(template, markup, boot);
+    checkIconLinks(page, Number(locale === 'es') + Number(Boolean(category)));
+    await writeFile(file, page);
   }
   const total = dataset.meta.subset?.kind === 'popular' ? dataset.meta.subset.total : 0;
   summary.push(`${category ?? 'all'}: ${dataset.repos.length} of ${total}`);
 }
+for (const icon of ICONS) if (!existsSync(`dist/${icon.file}`)) throw new Error(`icon missing from the build: dist/${icon.file}`);
 await rm('dist-ssr', { recursive: true, force: true });
 const generatedAt = full?.meta.generatedAt ?? demo?.meta.generatedAt;
 console.log(`Prerendered 6 pages from ${generatedAt}${DEMO && !full ? ' (DEMO)' : ''} — Popular first pages: ${summary.join(', ')}`);

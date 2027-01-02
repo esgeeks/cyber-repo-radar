@@ -55,6 +55,28 @@ export function injectPrerender(template: string, markup: string, boot: Boot): s
   return withData.replace(root, () => `<div id="root">${markup}</div>`);
 }
 
+/** Icons every page declares (stable URLs, no hash): file name, rel, type and sizes. */
+export const ICONS = [
+  { file: 'favicon-96x96.png', rel: 'icon', type: 'image/png', sizes: '96x96' },
+  { file: 'favicon.svg', rel: 'icon', type: 'image/svg+xml', sizes: null },
+  { file: 'favicon.ico', rel: 'shortcut icon', type: null, sizes: '16x16 32x32 48x48' },
+  { file: 'apple-touch-icon.png', rel: 'apple-touch-icon', type: null, sizes: '180x180' },
+] as const;
+
+/**
+ * Checks that a page declares the four icons with relative paths that reach the site root from its
+ * folder (`depth` = folders below the root: 0 for "/", 1 for "/es/" or "/osint/", 2 for "/es/osint/").
+ */
+export function checkIconLinks(html: string, depth: number): void {
+  const prefix = depth === 0 ? './' : '../'.repeat(depth);
+  for (const icon of ICONS) {
+    const tag = new RegExp(`<link rel="${icon.rel}" href="${prefix.replace(/\./g, '\\.')}${icon.file.replace(/\./g, '\\.')}"([^>]*)/?>`).exec(html);
+    if (!tag) throw new PrerenderError(`page does not declare ${icon.file} at ${prefix}${icon.file}`);
+    if (icon.type && !tag[1]!.includes(`type="${icon.type}"`)) throw new PrerenderError(`${icon.file}: missing type="${icon.type}"`);
+    if (icon.sizes && !tag[1]!.includes(`sizes="${icon.sizes}"`)) throw new PrerenderError(`${icon.file}: missing sizes="${icon.sizes}"`);
+  }
+}
+
 export interface PageHead {
   locale: 'en' | 'es';
   category: PageCategory;
