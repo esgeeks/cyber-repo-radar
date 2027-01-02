@@ -54,6 +54,7 @@ const en = {
     title: 'Filters',
     search: 'Search',
     searchPlaceholder: 'Search name, description or topic…',
+    searchPlaceholderShort: 'Search repositories…',
     category: 'Category',
     allCategories: 'All categories',
     language: 'Language',

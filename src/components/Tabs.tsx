@@ -40,7 +40,7 @@ export function Tabs({ active, counts, onSelect }: Props) {
   };
 
   return (
-    <div ref={scroller} className="-mx-4 overflow-x-auto px-4 py-1 sm:mx-0 sm:px-1 [scrollbar-width:none]">
+    <div ref={scroller} className="-mx-4 overflow-x-auto px-4 py-1 sm:-mx-1 sm:px-1 [scrollbar-width:none]">
       <div role="tablist" aria-label={t.tabs.label} className="flex min-w-max gap-2">
         {TABS.map((tab, i) => {
           const selected = tab === active;

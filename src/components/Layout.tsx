@@ -18,7 +18,7 @@ export function Header({ route, homeHref, aboutHref, privacyHref, right }: Heade
     <a
       href={href}
       aria-current={active ? 'page' : undefined}
-      className={`rounded px-2 py-1 font-mono text-sm transition-colors ${active ? 'text-accent' : 'text-muted hover:text-ink'}`}
+      className={`rounded px-1.5 py-1 font-mono text-sm whitespace-nowrap transition-colors md:px-2 ${active ? 'text-accent' : 'text-muted hover:text-ink'}`}
     >
       {label}
     </a>
@@ -26,17 +26,20 @@ export function Header({ route, homeHref, aboutHref, privacyHref, right }: Heade
 
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-bg/85 backdrop-blur supports-[backdrop-filter]:bg-bg/70">
-      <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3">
-        <a href={homeHref} className="flex min-w-0 items-center gap-2.5" aria-label="Cyber Repo Radar — home">
-          <RadarLogo size={30} />
-          <span className="min-w-0">
-            <span className="block truncate font-mono text-xs font-bold tracking-[0.08em] text-ink sm:text-sm sm:tracking-[0.18em]">
+      <div className="mx-auto flex max-w-7xl items-center gap-2 px-4 py-3 md:gap-3">
+        {/* The logo and the full name never shrink or get cut; the tagline is shown only where it fits (1280 px and up). */}
+        <a href={homeHref} className="flex shrink-0 items-center gap-2.5" aria-label="Cyber Repo Radar — home">
+          <span className="flex shrink-0">
+            <RadarLogo size={30} />
+          </span>
+          <span>
+            <span className="block font-mono text-xs font-bold tracking-[0.08em] whitespace-nowrap text-ink md:text-sm md:tracking-[0.18em]">
               CYBER<span className="text-accent">_</span>REPO<span className="text-accent">_</span>RADAR
             </span>
-            <span className="hidden truncate text-xs text-faint md:block">{t.header.tagline}</span>
+            <span className="hidden max-w-[24rem] truncate text-xs text-faint xl:block">{t.header.tagline}</span>
           </span>
         </a>
-        <nav className="ml-auto hidden items-center gap-1 sm:flex" aria-label="Main">
+        <nav className="ml-auto hidden items-center gap-0.5 sm:flex md:gap-1" aria-label="Main">
           {navItem(homeHref, t.header.nav.radar, route.name === 'home' || route.name === 'repo')}
           {navItem(aboutHref, t.header.nav.about, route.name === 'about')}
           {navItem(privacyHref, t.header.nav.privacy, route.name === 'privacy')}
@@ -106,8 +109,8 @@ export function AboutPage() {
           <li key={d}>{d}</li>
         ))}
       </ul>
-      <div className="mt-8 rounded-md border border-line bg-bg/40 p-4 text-sm text-muted">
-        <strong className="text-ink">{t.security.title}.</strong> {t.security.body}
+      <div className="mt-8 rounded-md border border-warn/30 bg-warn/[0.05] p-4 text-sm text-muted">
+        <strong className="text-warn">{t.security.title}.</strong> {t.security.body}
       </div>
     </article>
   );

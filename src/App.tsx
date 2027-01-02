@@ -13,6 +13,7 @@ import { useDebounced } from './hooks/useDebounced';
 import { useFavorites } from './hooks/useFavorites';
 import { useHashState } from './hooks/useHashState';
 import { useNow } from './hooks/useNow';
+import { useMediaQuery } from './hooks/useMediaQuery';
 import { usePageCategory } from './hooks/usePage';
 import { CATEGORY_PAGES, PAGE_CATEGORIES, type PageCategory } from './lib/pages';
 import { relativePageHref } from './lib/paths';
@@ -221,6 +222,8 @@ function Radar({ sources, fullError, onRetry, filters, favorites, onToggleFavori
   const meta = (full ?? recent ?? popular)!.meta;
   const generatedAt = meta.generatedAt;
   const clock = useNow();
+  // Below 640 px the long placeholder is cut, so a shorter one is used (false while hydrating: no mismatch).
+  const narrowScreen = useMediaQuery('(max-width: 639.98px)');
   // Time windows are measured from the dataset generation time, so tabs stay consistent with the data.
   const now = useMemo(() => new Date(generatedAt).getTime(), [generatedAt]);
   const [query, setQuery] = useState(filters.query);
@@ -335,8 +338,10 @@ function Radar({ sources, fullError, onRetry, filters, favorites, onToggleFavori
           </h1>
           <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted sm:text-[17px]">{pageTexts?.intro ?? t.hero.intro}</p>
           {!pageCategory && (
-            <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-muted">
-              {t.page.lists}{' '}
+            <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
+              <span>{t.page.lists}</span>
+              {/* The buttons wrap together, below the label, when the line is too short. */}
+              <span className="flex gap-2">
               {PAGE_CATEGORIES.map((c) => (
                 <a
                   key={c}
@@ -346,6 +351,7 @@ function Radar({ sources, fullError, onRetry, filters, favorites, onToggleFavori
                   {t.categories[c]}
                 </a>
               ))}
+              </span>
             </p>
           )}
         </div>
@@ -380,7 +386,7 @@ function Radar({ sources, fullError, onRetry, filters, favorites, onToggleFavori
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder={t.filters.searchPlaceholder}
+          placeholder={narrowScreen ? t.filters.searchPlaceholderShort : t.filters.searchPlaceholder}
           autoComplete="off"
           spellCheck={false}
           maxLength={100}
@@ -420,10 +426,10 @@ function Radar({ sources, fullError, onRetry, filters, favorites, onToggleFavori
             />
           </div>
           {/* Outside the collapsible panel, so it is visible on phones without opening the filters. */}
-          <div className="mt-4 flex gap-3 rounded-lg border border-line bg-panel/60 p-3 text-xs leading-relaxed text-muted">
-            <ShieldIcon size={18} className="shrink-0 text-cyan" />
+          <div className="mt-4 flex gap-3 rounded-lg border border-warn/30 bg-warn/[0.05] p-3 text-[13px] leading-relaxed text-muted">
+            <ShieldIcon size={18} className="shrink-0 text-warn" />
             <p>
-              <strong className="text-ink">{t.security.title}.</strong> {t.security.body}
+              <strong className="text-warn">{t.security.title}.</strong> {t.security.body}
             </p>
           </div>
         </aside>

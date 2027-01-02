@@ -221,10 +221,10 @@ export function RepoDetail({ repo, fullName, now, favorite, demo, filterHref, on
                 )}
               </section>
 
-              <div className="mt-6 flex gap-3 rounded-md border border-line bg-bg/40 p-3 text-xs leading-relaxed text-muted">
-                <ShieldIcon size={18} className="shrink-0 text-cyan" />
+              <div className="mt-6 flex gap-3 rounded-md border border-warn/30 bg-warn/[0.05] p-3 text-[13px] leading-relaxed text-muted">
+                <ShieldIcon size={18} className="shrink-0 text-warn" />
                 <p>
-                  <strong className="text-ink">{t.security.title}.</strong> {t.security.body}
+                  <strong className="text-warn">{t.security.title}.</strong> {t.security.body}
                 </p>
               </div>
             </>

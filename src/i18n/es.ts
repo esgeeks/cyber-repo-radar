@@ -56,6 +56,7 @@ const es: Messages = {
     title: 'Filtros',
     search: 'Buscar',
     searchPlaceholder: 'Buscar por nombre, descripción o topic…',
+    searchPlaceholderShort: 'Buscar repositorios…',
     category: 'Categoría',
     allCategories: 'Todas las categorías',
     language: 'Lenguaje',

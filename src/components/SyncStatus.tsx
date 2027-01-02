@@ -17,12 +17,12 @@ export function SyncBadge({ meta, now }: { meta: DatasetMeta; now: number }) {
         {state === 'fresh' && <span className={`absolute inline-flex size-full animate-ping rounded-full ${color} opacity-50`} />}
         <span className={`relative inline-flex size-2 rounded-full ${color}`} />
       </span>
-      <span className="hidden sm:inline text-faint">{t.sync.label}:</span>
-      <span className="sr-only sm:hidden">{t.sync.label}:</span>
+      <span className="hidden text-faint xl:inline">{t.sync.label}:</span>
+      <span className="sr-only xl:hidden">{t.sync.label}:</span>
       {/* Below 400 px only the status dot is shown, centered, so the brand name fits (the time stays for screen readers). */}
       <time dateTime={meta.generatedAt} className="text-ink max-[400px]:sr-only">
-        <span className="sm:hidden">{relativeTime(meta.generatedAt, locale, now, 'narrow')}</span>
-        <span className="hidden sm:inline">{relativeTime(meta.generatedAt, locale, now)}</span>
+        <span className="lg:hidden">{relativeTime(meta.generatedAt, locale, now, 'narrow')}</span>
+        <span className="hidden lg:inline">{relativeTime(meta.generatedAt, locale, now)}</span>
       </time>
     </div>
   );
