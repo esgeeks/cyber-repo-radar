@@ -4,6 +4,7 @@ import { FilterPanel } from './components/FilterPanel';
 import { CloseIcon, FilterIcon, SearchIcon, ShieldIcon } from './components/Icons';
 import { AboutPage, Footer, Header, PrivacyPage } from './components/Layout';
 import { RepoCard } from './components/RepoCard';
+import { RadarSweep } from './components/RadarSweep';
 import { RepoDetail } from './components/RepoDetail';
 import { SkeletonGrid, StateMessage } from './components/StateMessage';
 import { SyncBadge, SyncWarnings } from './components/SyncStatus';
@@ -16,6 +17,7 @@ import { useNow } from './hooks/useNow';
 import { useMediaQuery } from './hooks/useMediaQuery';
 import { usePageCategory } from './hooks/usePage';
 import { CATEGORY_PAGES, PAGE_CATEGORIES, type PageCategory } from './lib/pages';
+import { selectRadarRepos } from './lib/radar';
 import { relativePageHref } from './lib/paths';
 import { useTranslationControl } from './hooks/useTranslation';
 import { interpolate, useI18n } from './i18n';
@@ -303,6 +305,13 @@ function Radar({ sources, fullError, onRetry, filters, favorites, onToggleFavori
     [meta, full, recent, now],
   );
   const languageCount = meta.summary?.languages ?? languages.length;
+  // Radar dots: repositories created in the last 24 hours, from data already loaded (recent.json or the
+  // full dataset; not the Popular first page, so the prerendered HTML has no dots and hydrates cleanly).
+  const radarSource = full ?? recent;
+  const radarRepos = useMemo(
+    () => (radarSource ? selectRadarRepos(radarSource.repos, now, pageCategory) : null),
+    [radarSource, now, pageCategory],
+  );
 
   useEffect(() => setVisible(PAGE_SIZE), [effective]);
 
@@ -355,21 +364,26 @@ function Radar({ sources, fullError, onRetry, filters, favorites, onToggleFavori
             </p>
           )}
         </div>
-        <dl className="grid grid-cols-3 gap-2 sm:max-w-xl xl:max-w-none">
-          {[
-            // Only this label is tightened on very narrow screens ("NUEVOS 24H" did not fit at 320 px).
-            { label: t.stats.new24h, value: new24h, accent: true, narrow: 'max-[360px]:tracking-normal' },
-            { label: t.stats.tracked, value: meta.repoCount, narrow: '' },
-            { label: t.stats.languages, value: languageCount, narrow: '' },
-          ].map((s) => (
-            <div key={s.label} className="panel px-3 py-2.5 max-[360px]:px-2">
-              <dt className={`truncate font-mono text-xs tracking-wider text-muted uppercase ${s.narrow}`}>{s.label}</dt>
-              <dd className={`mt-0.5 font-mono text-xl font-semibold ${s.accent ? 'text-accent' : 'text-ink'}`}>
-                {s.value.toLocaleString(locale)}
-              </dd>
-            </div>
-          ))}
-        </dl>
+        {/* Right column from 1280 px: the figures, with the radar rising from behind them (decorative,
+            absolutely positioned, so it never changes the layout). Below 1280 px the radar is not rendered visibly. */}
+        <div className="relative xl:flex xl:flex-col xl:justify-end xl:self-stretch">
+          <dl className="relative z-10 grid grid-cols-3 gap-2 sm:max-w-xl xl:max-w-none xl:bg-bg">
+            {[
+              // Only this label is tightened on very narrow screens ("NUEVOS 24H" did not fit at 320 px).
+              { label: t.stats.new24h, value: new24h, accent: true, narrow: 'max-[360px]:tracking-normal' },
+              { label: t.stats.tracked, value: meta.repoCount, narrow: '' },
+              { label: t.stats.languages, value: languageCount, narrow: '' },
+            ].map((s) => (
+              <div key={s.label} className="panel px-3 py-2.5 max-[360px]:px-2">
+                <dt className={`truncate font-mono text-xs tracking-wider text-muted uppercase ${s.narrow}`}>{s.label}</dt>
+                <dd className={`mt-0.5 font-mono text-xl font-semibold ${s.accent ? 'text-accent' : 'text-ink'}`}>
+                  {s.value.toLocaleString(locale)}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <RadarSweep repos={radarRepos} pageCategory={pageCategory} detailHref={detailHref} />
+        </div>
         <div className="xl:col-span-2 empty:hidden">
           <SyncWarnings meta={meta} now={clock} />
         </div>
@@ -390,7 +404,7 @@ function Radar({ sources, fullError, onRetry, filters, favorites, onToggleFavori
           autoComplete="off"
           spellCheck={false}
           maxLength={100}
-          className="field py-3 pr-12 pl-11 font-mono text-base sm:text-[15px]"
+          className="field py-3 pr-3 pl-11 font-mono text-base sm:pr-12 sm:text-[15px]"
         />
         <kbd className="pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded border border-line px-1.5 font-mono text-xs text-faint sm:block">
           /

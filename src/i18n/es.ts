@@ -9,6 +9,14 @@ const es: Messages = {
     back: '← Volver al radar completo',
     lists: 'Listas populares:',
   },
+  radar: {
+    pause: 'Pausar la animación del radar',
+    resume: 'Reanudar la animación del radar',
+    dotLabel: '{name}: {kind}, {stars}. Abrir la ficha',
+    stars: '{count} estrellas',
+    oneStar: '1 estrella',
+    groups: { offensive: 'Ofensiva', defense: 'Defensa y análisis', osint: 'OSINT', 'ai-cloud': 'IA y nube', general: 'Seguridad general' },
+  },
   hero: {
     title: 'Repositorios nuevos de GitHub sobre hacking ético y ciberseguridad',
     intro:

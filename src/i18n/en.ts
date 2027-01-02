@@ -7,6 +7,14 @@ const en = {
     back: '← Back to the full radar',
     lists: 'Popular lists:',
   },
+  radar: {
+    pause: 'Pause the radar animation',
+    resume: 'Resume the radar animation',
+    dotLabel: '{name}: {kind}, {stars}. Open details',
+    stars: '{count} stars',
+    oneStar: '1 star',
+    groups: { offensive: 'Offensive', defense: 'Defense & analysis', osint: 'OSINT', 'ai-cloud': 'AI & cloud', general: 'General security' },
+  },
   hero: {
     title: 'New GitHub repositories for ethical hacking and cybersecurity',
     intro:
