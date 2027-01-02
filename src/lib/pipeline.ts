@@ -145,6 +145,20 @@ export function buildRepos(results: QueryResult[], opts: BuildOptions): BuildRes
   /** Pipeline-only signals of the repos returned by this sync (never published). */
   const signals = new Map<number, RepoSignals>();
 
+  /**
+   * Classifies a repository. One that was already stored (previous) carries over a category it owed to
+   * a trusted README query, so a failed or incomplete README search never removes that category: only
+   * trusted categories, only with no visible evidence of that category, and (inside classify) only
+   * with visible security support. New repositories carry nothing.
+   */
+  const classifyWithCarry = (repo: Repo | Candidate['repo'], previous: Repo | undefined, hints: { hinted?: Set<CategoryId>; trusted?: Set<CategoryId> }): CategoryId[] => {
+    const categories = classify(repo, rules, hints);
+    if (!previous) return categories;
+    const seen = categoryEvidence(repo, rules);
+    const carried = previous.categories.filter((c) => trustedCategories.has(c) && !categories.includes(c) && !seen.has(c) && !hints.trusted?.has(c));
+    return carried.length ? classify(repo, rules, { ...hints, trusted: new Set([...(hints.trusted ?? []), ...carried]) }) : categories;
+  };
+
   // 2. Filter, classify and merge history.
   for (const { repo, hinted, trusted } of candidates.values()) {
     const reason = rejectReason(repo, blocklist);
@@ -154,7 +168,7 @@ export function buildRepos(results: QueryResult[], opts: BuildOptions): BuildRes
       continue;
     }
     signals.set(repo.id, { homepage: repo.homepage, ownerId: repo.ownerId });
-    const categories = classify(repo, rules, { hinted, trusted });
+    const categories = classifyWithCarry(repo, previousById.get(repo.id), { hinted, trusted });
     if (categories.length === 0) {
       reject('irrelevant');
       continue;
@@ -204,11 +218,7 @@ export function buildRepos(results: QueryResult[], opts: BuildOptions): BuildRes
     if (blocklist.patterns.some((re) => re.test(`${prev.name} ${prev.description ?? ''}`))) continue;
     // Stored repositories are re-classified with the current rules too. A category that came from a
     // trusted README query (not visible in the stored data) is carried over as that same hint.
-    const visible = classify(prev, rules);
-    const seen = categoryEvidence(prev, rules);
-    // Only a category with no visible evidence at all can have come from README text.
-    const carried = prev.categories.filter((c) => trustedCategories.has(c) && !visible.includes(c) && !seen.has(c));
-    const categories = carried.length ? classify(prev, rules, { trusted: carried }) : visible;
+    const categories = classifyWithCarry(prev, prev, {});
     if (categories.length === 0) {
       reject('irrelevant');
       continue;

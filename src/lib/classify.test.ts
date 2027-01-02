@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classify, detectFlags, matchesKeyword, normalizeName, scoreCategories } from './classify';
+import { classify, detectFlags, matchesKeyword, mentionsAI, normalizeName, scoreCategories } from './classify';
 import examples from '../test/classify-examples.json';
 
 const repo = (name: string, description: string | null = null, topics: string[] = []) => ({ name, description, topics });
@@ -84,6 +84,29 @@ describe('classify: strong and weak topics', () => {
   it('phrases about AI pentest agents as a target count for AI security, not pentesting, in a defensive description', () => {
     expect(classify(repo('agent-signatures', 'Detection methodology for AI-powered penetration-testing agents', ['pentest', 'ai-security']))).not.toContain('pentesting');
     expect(classify(repo('agent', 'Autonomous pentesting agent with Kali tools', ['pentesting']))).toContain('pentesting');
+  });
+});
+
+describe('classify: AI security combined with other areas', () => {
+  it('a strong AI security topic confirmed by an AI mention keeps the category next to a stronger one', () => {
+    expect(classify(repo('bug-hunter', 'A Claude Code skill bundle for bug hunting and red-team work', ['ai-security', 'bug-bounty', 'red-team']))).toContain('ai-security');
+  });
+  it('without the AI mention the single topic still gives way', () => {
+    expect(classify(repo('bug-hunter', 'A skill bundle for bug hunting and red-team work', ['ai-security', 'bug-bounty', 'red-team']))).not.toContain('ai-security');
+  });
+  it('an AI mention without a strong AI security topic is not enough', () => {
+    expect(classify(repo('ai-recon', 'AI assisted LLM agentic MCP recon for pentesters', ['pentesting']))).not.toContain('ai-security');
+    expect(classify(repo('kali-box', 'Kali Linux for a game console, AI ready', ['jailbreak', 'kali-linux']))).not.toContain('ai-security');
+  });
+  it('matches AI mentions as whole words only', () => {
+    expect(mentionsAI({ name: 'ai2root', description: 'Maintain tooling' })).toBe(false);
+    expect(mentionsAI({ name: 'x', description: 'Said the claimant' })).toBe(false);
+    expect(mentionsAI({ name: 'x', description: 'AI-powered red team' })).toBe(true);
+    expect(mentionsAI({ name: 'x', description: 'Plataforma con IA para pentesting' })).toBe(true);
+  });
+  it('the AI mention adds no points and no support for the generic bucket', () => {
+    expect(scoreCategories(repo('x', 'An AI LLM agentic tool', ['ai-security'])).get('ai-security')).toBe(3);
+    expect(classify(repo('x', 'An AI LLM agentic MCP helper for teams', ['productivity']))).toEqual([]);
   });
 });
 

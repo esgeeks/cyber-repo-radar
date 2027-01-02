@@ -149,8 +149,18 @@ export interface CategoryEvidence {
   support: number;
   /** How many of the repository's topics belong to this category. */
   topicCount: number;
+  /** How many of them are strong topics. */
+  strongTopicCount: number;
   /** Points from the name alone. */
   name: number;
+}
+
+/** Whole-word mentions of AI in a name or description (they only confirm a strong AI security topic). */
+export const AI_MENTIONS = categoriesConfig.aiMentions as string[];
+
+export function mentionsAI(repo: Pick<ClassifyInput, 'name' | 'description'>): boolean {
+  const texts = [normalizeName(repo.name), (repo.description ?? '').toLowerCase()];
+  return AI_MENTIONS.some((w) => texts.some((t) => matchesKeyword(t, w)));
 }
 
 /** True when the description is about defending against attacks (see DEFENSIVE_FRAMING). */
@@ -199,11 +209,11 @@ export function categoryEvidence(
     const namePoints = best(nameSpans, WEIGHTS.strongName, WEIGHTS.weakName);
     let text = namePoints + best(descriptionSpans, WEIGHTS.strongDescription, WEIGHTS.weakDescription);
     const score = topicPoints + text;
-    if (score > 0) out.set(id, { score, text, topics: topicPoints, support, topicCount: strongTopics + weakTopics, name: namePoints });
+    if (score > 0) out.set(id, { score, text, topics: topicPoints, support, topicCount: strongTopics + weakTopics, strongTopicCount: strongTopics, name: namePoints });
   }
   if (out.size > 0) trusted = new Set(hints.trusted ?? []);
   for (const id of trusted) {
-    const e = out.get(id) ?? { score: 0, text: 0, topics: 0, support: 0, topicCount: 0, name: 0 };
+    const e = out.get(id) ?? { score: 0, text: 0, topics: 0, support: 0, topicCount: 0, strongTopicCount: 0, name: 0 };
     out.set(id, { ...e, score: e.score + WEIGHTS.trustedQueryHint, text: e.text + WEIGHTS.trustedQueryHint });
   }
   return out;
@@ -237,7 +247,12 @@ export function classify(repo: ClassifyInput, rules: CategoryRules = DEFAULT_RUL
   // and two or more topics of the same category are more than a stray tag.
   const textScores = kept.filter(([id, e]) => id !== 'cybersecurity' && e.text > 0).map(([, e]) => e.score);
   const bestText = textScores.length ? Math.max(...textScores) : 0;
-  kept = kept.filter(([id, e]) => id === 'cybersecurity' || e.text > 0 || e.topicCount > 1 || e.score > bestText);
+  // AI is combined with other areas: a strong AI security topic confirmed by an AI mention in the name or
+  // the description keeps the category next to them (the mention adds no points and never enters alone).
+  const aiConfirmed = mentionsAI(repo);
+  kept = kept.filter(
+    ([id, e]) => id === 'cybersecurity' || e.text > 0 || e.topicCount > 1 || e.score > bestText || (id === 'ai-security' && e.strongTopicCount > 0 && aiConfirmed),
+  );
   // In a defensive description, offensive categories need the name: their topics alone do not count.
   if (isDefensive(repo.description)) {
     const offensive = new Set<CategoryId>(DEFENSIVE_FRAMING.offensiveCategories);

@@ -967,5 +967,28 @@
       "agentic offensive frameworks",
       "autonomous offensive frameworks"
     ]
-  }
+  },
+  "aiMentions": [
+    "ai",
+    "a.i.",
+    "llm",
+    "llms",
+    "agentic",
+    "mcp",
+    "claude",
+    "ia",
+    "gpt",
+    "chatgpt",
+    "genai",
+    "gen ai",
+    "artificial intelligence",
+    "inteligencia artificial",
+    "inteligência artificial",
+    "人工智能",
+    "大模型",
+    "ии",
+    "искусственный интеллект",
+    "yapay zeka",
+    "yapay zekâ"
+  ]
 }
