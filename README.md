@@ -214,13 +214,17 @@ Cada categoría tiene señales **fuertes** (`topics`, `keywords`), que la descri
 Reglas, en este orden:
 
 1. **Mínimo de 2 puntos** por categoría: basta un topic fuerte o una frase fuerte, pero un topic débil solo necesita el apoyo del nombre, la descripción u otro topic relacionado.
-2. **El texto del autor manda.** Una categoría específica que solo tiene topics se descarta cuando otra tiene apoyo en el nombre o la descripción y es igual de fuerte o más. Una mención de paso no anula un topic fuerte.
+2. **El texto del autor manda.** Una categoría específica respaldada por un solo topic se descarta cuando otra tiene apoyo en el nombre o la descripción y es igual de fuerte o más. Una mención de paso no anula un topic fuerte, y dos topics de la misma categoría son más que una etiqueta suelta.
 3. **Frases compuestas.** Una frase contenida en otra más larga de otra categoría pertenece a la larga, salvo que sea su última palabra: "penetration testing agents" es seguridad de IA; "agentic pentesting" es pentesting y seguridad de IA.
-4. **Descripciones defensivas** (`defensiveFraming`): si la descripción trata de detectar, atrapar o engañar ataques, sus menciones de pentesting, red team, hacking ético o bug bounty describen el objetivo y no cuentan.
+4. **Descripciones defensivas** (`defensiveFraming`): si la descripción combina una señal defensiva (reglas de detección, honeypot, señuelo, engaño, "defend against") con un atacante como objetivo (agentes, atacantes, hackers, escáneres…), las categorías ofensivas (pentesting, red team, hacking ético, bug bounty) necesitan apoyo en el nombre: ni sus frases en la descripción ni sus topics bastan. Un verbo "detect" suelto no cuenta, porque las herramientas ofensivas también detectan cosas.
 5. **Orden por fuerza de la evidencia.** "Cybersecurity" es la categoría genérica y va al final. Cuando hay una categoría específica, necesita evidencia propia. Los topics y frases de otras categorías solo la usan para rescatar un repo de seguridad que no encaja en ninguna específica.
 6. **Fuera de tema, solo con evidencia.** Un repo sin categoría se descarta cuando tiene una descripción legible que no aporta apoyo. Sin descripción, o con una en un alfabeto que no podemos leer, se mantiene en la categoría genérica si tiene alguna señal de seguridad.
 
-Una frase que termina en `*` coincide con cualquier palabra que empiece igual, para idiomas con sufijos (`saldır*`). Las reglas se aplican también a los repos guardados de sincronizaciones anteriores.
+Una frase que termina en `*` coincide con cualquier palabra que empiece igual, para idiomas con sufijos (`saldır*`). Las palabras que significan a la vez *security* y *safety* (seguridad, segurança, Sicherheit, güvenlik, безопасность, 安全) no son señales; sus compuestos sin ambigüedad (ciberseguridad, 网络安全…) sí.
+
+**Búsquedas de confianza (README).** Su pista suma 2 puntos solo si el nombre, la descripción o los topics muestran algún tema de seguridad. Las categorías de confianza salen de `config/queries.json`, no de los resultados de la sincronización, así que una búsqueda fallida no retira ni reclasifica repos guardados. Un repo guardado hereda esa pista solo para una categoría sin ninguna evidencia visible.
+
+Las reglas se aplican también a los repos guardados de sincronizaciones anteriores.
 
 ### Calidad (`config/blocklist.json`)
 

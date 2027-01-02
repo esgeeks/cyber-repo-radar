@@ -35,7 +35,11 @@ describe('scoreCategories', () => {
   });
   it('ignores untrusted query hints and counts trusted (README) ones', () => {
     expect(scoreCategories(repo('x', null, ['cybersecurity']), undefined, { hinted: ['cybersecurity'] }).get('cybersecurity')).toBe(1);
-    expect(scoreCategories(repo('x'), undefined, { trusted: ['ai-security'] }).get('ai-security')).toBe(2);
+    expect(scoreCategories(repo('x', null, ['security']), undefined, { trusted: ['ai-security'] }).get('ai-security')).toBe(2);
+  });
+  it('a trusted (README) hint needs some visible security support', () => {
+    expect(classify(repo('awesome-list', 'Curated AI skills and tools for developers', ['ai-tools', 'mcp']), undefined, { trusted: ['ai-security'] })).toEqual([]);
+    expect(classify(repo('target', 'Deliberately vulnerable SaaS for offensive security agents'), undefined, { trusted: ['ai-security'] })).toContain('ai-security');
   });
 });
 
@@ -71,6 +75,12 @@ describe('classify: strong and weak topics', () => {
     expect(classify(repo('x', null, ['cybersecurity', 'malware-analysis']))).toEqual(['malware-analysis']);
     expect(classify(repo('x', null, ['cybersecurity', 'security', 'malware-analysis']))).toEqual(['malware-analysis', 'cybersecurity']);
   });
+  it('a defensive description needs a cue and an attacker target; offensive tools that detect things keep their categories', () => {
+    expect(classify(repo('honeypot-detector', 'Signature based honeypot detector tool', ['red-team']))).toContain('red-team');
+    expect(classify(repo('secrets-scan', 'Secrets scanner with 487 detection rules', ['pentesting']))).toContain('pentesting');
+    expect(classify(repo('port-hunter', 'Detects open services during a pentest', ['pentesting']))).toContain('pentesting');
+    expect(classify(repo('agent-maze', 'A deception layer that sends autonomous pentest agents chasing a fake app', ['pentest', 'security']))).not.toContain('pentesting');
+  });
   it('phrases about AI pentest agents as a target count for AI security, not pentesting, in a defensive description', () => {
     expect(classify(repo('agent-signatures', 'Detection methodology for AI-powered penetration-testing agents', ['pentest', 'ai-security']))).not.toContain('pentesting');
     expect(classify(repo('agent', 'Autonomous pentesting agent with Kali tools', ['pentesting']))).toContain('pentesting');
@@ -89,9 +99,13 @@ describe('classify: missing description and other languages', () => {
     expect(classify(repo('x', 'Registro de brechas de seguridad', ['cybersecurity']))).toEqual(['cybersecurity']);
     expect(classify(repo('x', 'Análise de pacotes maliciosos', ['cybersecurity']))).toEqual(['cybersecurity']);
     expect(classify(repo('x', '网站漏洞检测工具', ['cybersecurity']))).toEqual(['cybersecurity']);
-    expect(classify(repo('x', 'Система безопасности сети', ['cybersecurity']))).toEqual(['cybersecurity']);
+    expect(classify(repo('x', 'AI 自动化渗透平台', []))).toContain('pentesting');
+    expect(classify(repo('x', 'Система обнаружения уязвимостей сети', ['cybersecurity']))).toEqual(['cybersecurity']);
     expect(classify(repo('x', 'Yapay zekâ destekli saldırganların analizi', ['cybersecurity']))).toEqual(['cybersecurity']);
     expect(classify(repo('x', '渗透测试工具', []))).toContain('pentesting');
+  });
+  it('does not take words that mean both security and safety as signals', () => {
+    expect(classify(repo('casa', 'Jogo para atravessar um apagão em casa com segurança', ['cybersecurity', 'jogo']))).toEqual([]);
   });
   it('discards an off-topic repo with a readable description and only a generic tag', () => {
     expect(classify(repo('study-tube', 'Distraction-free YouTube study workstation for students', ['cybersecurity', 'productivity']))).toEqual([]);
@@ -99,12 +113,22 @@ describe('classify: missing description and other languages', () => {
 });
 
 describe('classify: examples from real data', () => {
-  const cases = examples as { fullName: string; description: string | null; topics: string[]; expected: string[] | 'off-topic' }[];
+  // expected: exact categories, or 'off-topic', 'visible', 'has:<cat>', 'not:<cat>', 'first:<cat>',
+  // 'off-topic-with-readme-hint' / 'readme-hint-kept' (with a trusted AI security README hint).
+  const cases = examples as { fullName: string; description: string | null; topics: string[]; expected: string[] | string }[];
   for (const c of cases) {
-    it(`${c.fullName}`, () => {
-      const cats = classify({ name: c.fullName.split('/')[1]!, description: c.description, topics: c.topics });
-      if (c.expected === 'off-topic') expect(cats).toEqual([]);
-      else expect(cats).toEqual(c.expected);
+    it(`${c.fullName}: ${Array.isArray(c.expected) ? c.expected.join(', ') : c.expected}`, () => {
+      const input = { name: c.fullName.split('/')[1]!, description: c.description, topics: c.topics };
+      const cats = classify(input);
+      const e = c.expected;
+      if (Array.isArray(e)) expect(cats).toEqual(e);
+      else if (e === 'off-topic') expect(cats).toEqual([]);
+      else if (e === 'visible') expect(cats.length).toBeGreaterThan(0);
+      else if (e === 'off-topic-with-readme-hint') expect(classify(input, undefined, { trusted: ['ai-security'] })).toEqual([]);
+      else if (e === 'readme-hint-kept') expect(classify(input, undefined, { trusted: ['ai-security'] })).toContain('ai-security');
+      else if (e.startsWith('has:')) expect(cats).toContain(e.slice(4));
+      else if (e.startsWith('not:')) expect(cats).not.toContain(e.slice(4));
+      else if (e.startsWith('first:')) expect(cats[0]).toBe(e.slice(6));
     });
   }
 });

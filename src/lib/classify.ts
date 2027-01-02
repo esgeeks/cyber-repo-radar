@@ -17,7 +17,7 @@ export type CategoryRules = Record<CategoryId, CategoryRule>;
 export const DEFAULT_RULES = categoriesConfig.categories as CategoryRules;
 
 /** Descriptions about defending against attacks: their offensive words describe the target. */
-export const DEFENSIVE_FRAMING = categoriesConfig.defensiveFraming as { cues: string[]; offensiveCategories: CategoryId[] };
+export const DEFENSIVE_FRAMING = categoriesConfig.defensiveFraming as { cues: string[]; targets: string[]; offensiveCategories: CategoryId[] };
 
 /**
  * Evidence points. A category needs MIN_CATEGORY_SCORE: one strong topic, a strong phrase in the name
@@ -147,6 +147,16 @@ export interface CategoryEvidence {
   topics: number;
   /** Generic bucket only: points lent by other categories' topics or phrases (they rescue, not label). */
   support: number;
+  /** How many of the repository's topics belong to this category. */
+  topicCount: number;
+  /** Points from the name alone. */
+  name: number;
+}
+
+/** True when the description is about defending against attacks (see DEFENSIVE_FRAMING). */
+export function isDefensive(description: string | null): boolean {
+  const text = (description ?? '').toLowerCase();
+  return DEFENSIVE_FRAMING.cues.some((c) => matchesKeyword(text, c)) && DEFENSIVE_FRAMING.targets.some((t) => matchesKeyword(text, t));
 }
 
 export function categoryEvidence(
@@ -156,12 +166,13 @@ export function categoryEvidence(
 ): Map<CategoryId, CategoryEvidence> {
   const nameSpans = phraseMatches(normalizeName(repo.name), rules);
   const description = (repo.description ?? '').toLowerCase();
-  const defensive = DEFENSIVE_FRAMING.cues.some((c) => matchesKeyword(description, c));
+  const defensive = isDefensive(description);
   const offensive = new Set<CategoryId>(DEFENSIVE_FRAMING.offensiveCategories);
   const descriptionSpans = phraseMatches(description, rules).filter((s) => !(defensive && offensive.has(s.category)));
   const topics = new Set(repo.topics.map((t) => t.toLowerCase()));
-  const trusted = new Set(hints.trusted ?? []);
   const out = new Map<CategoryId, CategoryEvidence>();
+  // A trusted (README) hint only counts when the visible data show some security subject.
+  let trusted = new Set<CategoryId>();
 
   for (const id of CATEGORY_IDS) {
     const rule = rules[id];
@@ -185,11 +196,15 @@ export function categoryEvidence(
       const mine = spans.filter((s) => s.category === id);
       return mine.some((s) => s.strong) ? strong : mine.length ? weak : 0;
     };
-    let text = best(nameSpans, WEIGHTS.strongName, WEIGHTS.weakName) + best(descriptionSpans, WEIGHTS.strongDescription, WEIGHTS.weakDescription);
-    if (trusted.has(id)) text += WEIGHTS.trustedQueryHint;
-
+    const namePoints = best(nameSpans, WEIGHTS.strongName, WEIGHTS.weakName);
+    let text = namePoints + best(descriptionSpans, WEIGHTS.strongDescription, WEIGHTS.weakDescription);
     const score = topicPoints + text;
-    if (score > 0) out.set(id, { score, text, topics: topicPoints, support });
+    if (score > 0) out.set(id, { score, text, topics: topicPoints, support, topicCount: strongTopics + weakTopics, name: namePoints });
+  }
+  if (out.size > 0) trusted = new Set(hints.trusted ?? []);
+  for (const id of trusted) {
+    const e = out.get(id) ?? { score: 0, text: 0, topics: 0, support: 0, topicCount: 0, name: 0 };
+    out.set(id, { ...e, score: e.score + WEIGHTS.trustedQueryHint, text: e.text + WEIGHTS.trustedQueryHint });
   }
   return out;
 }
@@ -217,11 +232,17 @@ export function classify(repo: ClassifyInput, rules: CategoryRules = DEFAULT_RUL
   const order = (id: CategoryId) => CATEGORY_IDS.indexOf(id);
   let kept = [...evidence.entries()].filter(([, e]) => e.score >= MIN_CATEGORY_SCORE);
 
-  // A specific category backed only by topics gives way to one backed by the author's words that is
-  // at least as strong; a passing mention in a long description does not override a strong topic.
+  // A specific category backed by a single topic gives way to one backed by the author's words that is
+  // at least as strong; a passing mention in a long description does not override a strong topic,
+  // and two or more topics of the same category are more than a stray tag.
   const textScores = kept.filter(([id, e]) => id !== 'cybersecurity' && e.text > 0).map(([, e]) => e.score);
   const bestText = textScores.length ? Math.max(...textScores) : 0;
-  kept = kept.filter(([id, e]) => id === 'cybersecurity' || e.text > 0 || e.score > bestText);
+  kept = kept.filter(([id, e]) => id === 'cybersecurity' || e.text > 0 || e.topicCount > 1 || e.score > bestText);
+  // In a defensive description, offensive categories need the name: their topics alone do not count.
+  if (isDefensive(repo.description)) {
+    const offensive = new Set<CategoryId>(DEFENSIVE_FRAMING.offensiveCategories);
+    kept = kept.filter(([id, e]) => !offensive.has(id) || e.name > 0);
+  }
   // With specific categories, the generic bucket needs its own evidence (the lent support only rescues).
   if (kept.some(([id]) => id !== 'cybersecurity')) kept = kept.filter(([id, e]) => id !== 'cybersecurity' || e.score - e.support >= MIN_CATEGORY_SCORE);
 

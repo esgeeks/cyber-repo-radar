@@ -1,10 +1,17 @@
-import { classify, detectFlags, type CategoryRules, DEFAULT_RULES } from './classify';
+import queriesConfig from '../../config/queries.json';
+import { categoryEvidence, classify, detectFlags, type CategoryRules, DEFAULT_RULES } from './classify';
 import { normalizeRepo, type NormalizedRepo } from './normalize';
 import { blockReason, DEFAULT_BLOCKLIST, rejectReason, type CompiledBlocklist, type RejectReason } from './quality';
 import { DEFAULT_CAP, DEFAULT_QUOTAS, selectWithQuotas, type Quotas } from './capacity';
 import { assessRisk, DEFAULT_RISK_CONFIG, type HideCode, type PopularExclusionCode, type RiskConfig } from './risk';
 import { inTab, languageOptions, sortRepos } from './filters';
 import type { CategoryId, Dataset, DatasetSummary, GitHubRepoItem, Repo, Review } from './types';
+
+
+/** Categories of the configured trusted (README) queries. */
+export const TRUSTED_QUERY_CATEGORIES: ReadonlySet<CategoryId> = new Set(
+  (queriesConfig.queries as { category: CategoryId; trust?: boolean }[]).filter((q) => q.trust).map((q) => q.category),
+);
 
 export interface QueryResult {
   queryId: string;
@@ -18,6 +25,8 @@ export interface BuildOptions {
   previous?: Repo[];
   reviews?: Record<string, Review>;
   rules?: CategoryRules;
+  /** Categories of trusted (README) queries; defaults to those in config/queries.json. */
+  trustedCategories?: ReadonlySet<CategoryId>;
   blocklist?: CompiledBlocklist;
   /** Keep repos from the previous dataset that were not returned this time, for up to this many hours (default 24). */
   retainHours?: number;
@@ -124,8 +133,12 @@ export function buildRepos(results: QueryResult[], opts: BuildOptions): BuildRes
   stats.unique = candidates.size;
 
   const previousById = new Map((opts.previous ?? []).map((r) => [r.id, r]));
-  /** Categories of trusted (README) queries: a stored repo may owe a category to README text we cannot see. */
-  const trustedCategories = new Set(results.filter((r) => r.trust).map((r) => r.category));
+  /**
+   * Categories of trusted (README) queries: a stored repo may owe a category to README text we cannot
+   * see. Taken from the configured queries, not from this sync's results, so a failed search never
+   * removes or re-labels stored repositories.
+   */
+  const trustedCategories = opts.trustedCategories ?? TRUSTED_QUERY_CATEGORIES;
   const storedIds = new Set<number>();
   const reviews = new Map(Object.entries(opts.reviews ?? {}).map(([k, v]) => [k.toLowerCase(), v]));
   const out = new Map<number, Repo>();
@@ -192,7 +205,9 @@ export function buildRepos(results: QueryResult[], opts: BuildOptions): BuildRes
     // Stored repositories are re-classified with the current rules too. A category that came from a
     // trusted README query (not visible in the stored data) is carried over as that same hint.
     const visible = classify(prev, rules);
-    const carried = prev.categories.filter((c) => trustedCategories.has(c) && !visible.includes(c));
+    const seen = categoryEvidence(prev, rules);
+    // Only a category with no visible evidence at all can have come from README text.
+    const carried = prev.categories.filter((c) => trustedCategories.has(c) && !visible.includes(c) && !seen.has(c));
     const categories = carried.length ? classify(prev, rules, { trusted: carried }) : visible;
     if (categories.length === 0) {
       reject('irrelevant');

@@ -330,5 +330,390 @@
     "expected": [
       "cybersecurity"
     ]
+  },
+  {
+    "fullName": "standing-order-labs/strayauth",
+    "description": "Test whether part of a signed Soroban call can be submitted on its own.",
+    "topics": [
+      "authorization",
+      "cli",
+      "rust",
+      "security",
+      "smart-contracts",
+      "soroban",
+      "stellar",
+      "testing"
+    ],
+    "expected": "visible"
+  },
+  {
+    "fullName": "0x3f97/evm-upgrade-guard",
+    "description": "Read-only 5-chain EVM proxy upgrade, timelock calldata & zero-key EIP-1967 storage-slot verification guard (ETH/Arb/Base/OP/BSC)",
+    "topics": [
+      "arbitrum",
+      "base",
+      "bsc",
+      "defi",
+      "eip-1967",
+      "ethereum",
+      "evm",
+      "optimism",
+      "python",
+      "security",
+      "smart-contracts",
+      "timelock"
+    ],
+    "expected": "visible"
+  },
+  {
+    "fullName": "trinathone/targetfall",
+    "description": "Classify pull_request_target workflows by migration route after GitHub blocked the trigger by default in public repos on Dec 2 2026: split-two-stage, pull_request, workflow_run, file-scoped policy, or drop-trigger. Offline, stdlib only.",
+    "topics": [
+      "ci-cd",
+      "developer-tools",
+      "github-actions",
+      "python",
+      "security",
+      "workflow"
+    ],
+    "expected": "visible"
+  },
+  {
+    "fullName": "InsolenceDev/hookguard",
+    "description": "Sub-millisecond Rust safety and policy hook engine for Claude Code, Codex CLI, and Cursor.",
+    "topics": [
+      "ai-agents",
+      "ai-tools",
+      "claude-code",
+      "cli",
+      "codex",
+      "developer-tools",
+      "hooks",
+      "rust",
+      "sarif",
+      "security"
+    ],
+    "expected": "visible"
+  },
+  {
+    "fullName": "sebastienrousseau/dot-policy",
+    "description": "Decides what an AI agent may run on your computer, with a safety floor that no setting lowers. Go.",
+    "topics": [
+      "ai-agents",
+      "cli",
+      "developer-tools",
+      "dotfiles",
+      "go",
+      "golang",
+      "linux",
+      "macos",
+      "policy",
+      "security"
+    ],
+    "expected": "visible"
+  },
+  {
+    "fullName": "rangasl/mac-doorbell",
+    "description": "Get a notification when something new appears on your Mac: startup items, apps, installers and network use. Alerts only, no dependencies.",
+    "topics": [
+      "macos",
+      "monitoring",
+      "security",
+      "shell"
+    ],
+    "expected": "visible"
+  },
+  {
+    "fullName": "maelgangloff/domain-watchdog",
+    "description": "🔍 An app that monitors domain names using RDAP, tracks their history, and helps you acquire them when they expire",
+    "topics": [
+      "api",
+      "cybersecurity",
+      "domain",
+      "rdap",
+      "registrar",
+      "registry",
+      "self-hosted",
+      "selfhosted",
+      "tracking",
+      "watchdog",
+      "whois"
+    ],
+    "expected": "visible"
+  },
+  {
+    "fullName": "fullstack-school/pull-request-target",
+    "description": "GitHub blocks pull_request_target on public repos: the blocked runs, three ways to move, and which checkouts still run a fork's code.",
+    "topics": [
+      "ci",
+      "claude-code",
+      "fullstack-school",
+      "github-actions",
+      "security"
+    ],
+    "expected": "visible"
+  },
+  {
+    "fullName": "fromix-de/sysloggate",
+    "description": "Syslog gateway appliance on OpenBSD: accepts log messages from approved senders only, filters them and forwards them to your log servers over TCP or TLS.",
+    "topics": [
+      "appliance",
+      "log-management",
+      "openbsd",
+      "security",
+      "syslog",
+      "syslog-ng"
+    ],
+    "expected": "visible"
+  },
+  {
+    "fullName": "libre-devops/terraform-aws-cloudtrail",
+    "description": "👣 Terraform module for AWS CloudTrail: trails for every Region with log file validation by default, and the bucket, key and role policies they need",
+    "topics": [
+      "audit",
+      "aws",
+      "cloudtrail",
+      "iac",
+      "logging",
+      "module",
+      "security",
+      "terraform",
+      "terraform-module"
+    ],
+    "expected": "visible"
+  },
+  {
+    "fullName": "gnuradio/gnuradio",
+    "description": "GNU Radio – the Free and Open Software Radio Ecosystem",
+    "topics": [
+      "c-plus-plus",
+      "cybersecurity",
+      "dsp",
+      "flowgraph",
+      "gnu",
+      "gnuradio",
+      "python",
+      "radio",
+      "sdr",
+      "wireless"
+    ],
+    "expected": "off-topic"
+  },
+  {
+    "fullName": "eingorz/ohar",
+    "description": "See which files, programs and connections a Steam game on Linux used, and what is new after an update",
+    "topics": [
+      "ebpf",
+      "gaming",
+      "linux",
+      "proton",
+      "rust",
+      "security",
+      "steam",
+      "wine"
+    ],
+    "expected": "off-topic"
+  },
+  {
+    "fullName": "manuelpaulo/awesome-mitnc",
+    "description": "2,750 projects adopting MITNC (MIT + No Capture 1.1 + original 1.0) — 83 confirmed on 1.1, 1,669 confirmed by LICENSE file, 25 compared",
+    "topics": [
+      "awesome-list",
+      "awesome-lists",
+      "mitnc",
+      "mitnc-1-0",
+      "mitnc-1-1",
+      "mitnc-alternative",
+      "mitnc-license",
+      "no-capture"
+    ],
+    "expected": "off-topic-with-readme-hint"
+  },
+  {
+    "fullName": "caglarsu/ai-coders-library",
+    "description": "Curated AI skills, tools, and workflows built for AI-assisted developers. Drop this repo link into your AI agent and let it automatically discover, select, and configure exactly what your project needs.",
+    "topics": [
+      "ai-agents",
+      "ai-coding",
+      "ai-tools",
+      "awesome-list",
+      "claude-code",
+      "codex",
+      "llm",
+      "llms-txt",
+      "mcp"
+    ],
+    "expected": "off-topic-with-readme-hint"
+  },
+  {
+    "fullName": "boyuh/Awesome-Jev",
+    "description": "A curated list of Jev papers and tools, with many author-verified summaries. Includes our companion survey.",
+    "topics": [],
+    "expected": "off-topic-with-readme-hint"
+  },
+  {
+    "fullName": "key-arg/open-weights-backup-list",
+    "description": "List + scripts to back up 100+ open-weight models and 1,800+ open-source AI repos",
+    "topics": [],
+    "expected": "off-topic-with-readme-hint"
+  },
+  {
+    "fullName": "AT1URI/Mcp-Server-Atlas",
+    "description": "🧭 Explore 591 Model Context Protocol (MCP) servers across 21 categories. 🔎 Filter by category or language. ⚙️ Includes automated submission checks and link monitoring.",
+    "topics": [
+      "ai-agents",
+      "ai-tools",
+      "awesome-list",
+      "claude",
+      "curated-list",
+      "cursor",
+      "developer-tools",
+      "llm",
+      "mcp",
+      "mcp-server",
+      "mcp-servers",
+      "model-context-protocol"
+    ],
+    "expected": "off-topic-with-readme-hint"
+  },
+  {
+    "fullName": "s4yhii/halyard",
+    "description": "Deliberately vulnerable payroll/HR SaaS — benchmark target for offensive security agents & harnesses. 74 planted vulns, per-run reseed.",
+    "topics": [],
+    "expected": "readme-hint-kept"
+  },
+  {
+    "fullName": "Escape-Technologies/clewless",
+    "description": "An open-source deception layer that sends autonomous pentest agents chasing a version of your app that does not exist.",
+    "topics": [
+      "cybersecurity",
+      "deception",
+      "golang",
+      "open-source",
+      "pentest",
+      "security"
+    ],
+    "expected": "not:pentesting"
+  },
+  {
+    "fullName": "debugactiveprocess/MaldocTrace",
+    "description": "Analyzer for malicious documents and loaders: Office macros, RTF, OneNote, PDF, LNK and scripts. Emulates the code in a simulated Windows and reports the verdict, commands, payloads and IOCs, with STIX and MISP output. Nothing is executed.",
+    "topics": [
+      "blue-team",
+      "cybersecurity",
+      "cybersecurity-tools",
+      "dfir",
+      "forensics-tools",
+      "golang",
+      "incident-response",
+      "lnk",
+      "maldoc",
+      "malware-analysis",
+      "malware-detection",
+      "misp",
+      "office-security",
+      "pdf-analysis",
+      "phishing",
+      "stix",
+      "threatintelligence",
+      "vba"
+    ],
+    "expected": "has:malware-analysis"
+  },
+  {
+    "fullName": "F0ran9/forang",
+    "description": "AI 自动化渗透平台 — 多 Agent 协同驱动侦察/漏洞发现/Webshell 落地/C2 控制全链路，攻击动作全程入图可审计；字节级兼容蚁剑/冰蝎/哥斯拉，CS 式指挥台 + LLM 裁判审批监管 · 源码审计 / 漏洞中台 CVSS 评审 / 全平台安全自审 · 仅限授权测试",
+    "topics": [
+      "agent",
+      "ai-pentest",
+      "ai-security",
+      "c2",
+      "cobalt-strike",
+      "code-audit",
+      "go",
+      "llm",
+      "penetration-testing",
+      "pentest",
+      "red-team",
+      "security-automation",
+      "webshell"
+    ],
+    "expected": "has:pentesting"
+  },
+  {
+    "fullName": "ThreatDefence/agentic-attack-detections",
+    "description": "Detection rules, IOCs and randomized cloud decoys for AI agent attack frameworks: ARTEX, Cairn, PentAGI, HexStrike, CyberStrikeAI, Strix, Hermes Agent, Agent Zero, RedAmon, Xalgorix, Pentest Swarm AI. KQL for Sentinel and Defender XDR, Sigma, Suricata, Zeek, YARA, Splunk, Elastic, STIX 2.1. Decoys…",
+    "topics": [
+      "agentic-ai",
+      "ai-security",
+      "blue-team",
+      "deception",
+      "defender-xdr",
+      "detection-engineering",
+      "honeytokens",
+      "ioc",
+      "kql",
+      "llm-security",
+      "microsoft-sentinel",
+      "sigma",
+      "stix",
+      "suricata",
+      "threat-detection",
+      "threat-hunting",
+      "threat-intelligence",
+      "yara",
+      "yara-rules",
+      "zeek"
+    ],
+    "expected": "not:pentesting"
+  },
+  {
+    "fullName": "PeterPotter1980/FindMe",
+    "description": "Find out what the internet knows about you and get it taken down. A plain-English summary of leaks, password-stealing malware and sites selling your details, plus removal letters written for you. Free for Windows and Android. No account.",
+    "topics": [
+      "android",
+      "data-broker",
+      "data-removal",
+      "digital-footprint",
+      "osint",
+      "privacy",
+      "python",
+      "windows"
+    ],
+    "expected": "first:osint"
+  },
+  {
+    "fullName": "praetorian-inc/titus",
+    "description": "High-performance secrets scanner. CLI, Go library, Burp Suite extension, and Chrome extension. 487 detection rules with live credential validation.",
+    "topics": [
+      "appsec",
+      "burp-suite-extension",
+      "capability",
+      "chrome-extension",
+      "credential-scanner",
+      "devsecops",
+      "external-network-security",
+      "go",
+      "golang",
+      "penetration-testing",
+      "red-team",
+      "secret-scanner",
+      "secrets-detection",
+      "security"
+    ],
+    "expected": "has:pentesting"
+  },
+  {
+    "fullName": "referefref/honeydet",
+    "description": "Signature based honeypot detector tool written in Golang",
+    "topics": [
+      "cyber-threat-intelligence",
+      "deception-technology",
+      "honeypot",
+      "honeypots",
+      "offen",
+      "red-team"
+    ],
+    "expected": "has:red-team"
   }
 ]
