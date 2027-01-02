@@ -90,3 +90,21 @@ describe('url state on category pages', () => {
     expect(parseHash('#/?q=whois', 'osint').filters).toEqual({ ...DEFAULT_FILTERS, category: 'osint', query: 'whois' });
   });
 });
+
+describe('list key when opening and closing a repository', () => {
+  it('keeps the same key for the list and a repository opened from it', async () => {
+    const { filtersKey } = await import('./filters');
+    const list = parseHash('#/?tab=month&q=nmap&lang=Python&stars=10');
+    const opened = parseHash('#/repo/acme/tool?tab=month&q=nmap&lang=Python&stars=10');
+    expect(opened.route).toEqual({ name: 'repo', fullName: 'acme/tool' });
+    expect(filtersKey(opened.filters)).toBe(filtersKey(list.filters));
+    // The landing view (Popular, no filters) and a repository opened from it.
+    expect(filtersKey(parseHash(buildHash({ route: { name: 'repo', fullName: 'a/b' }, filters: parseHash('#/').filters, demo: false })).filters)).toBe(filtersKey(parseHash('#/').filters));
+  });
+  it('changes the key when the tab, a filter, the sort or the search change', async () => {
+    const { filtersKey } = await import('./filters');
+    const base = filtersKey(parseHash('#/?tab=month').filters);
+    for (const h of ['#/?tab=week', '#/?tab=month&cat=osint', '#/?tab=month&sort=stars', '#/?tab=month&q=x', '#/?tab=month&stars=5', '#/?tab=month&days=7'])
+      expect(filtersKey(parseHash(h).filters)).not.toBe(base);
+  });
+});

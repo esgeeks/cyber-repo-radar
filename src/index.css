@@ -74,9 +74,10 @@
   input[type='search']:placeholder-shown::-webkit-search-cancel-button {
     display: none;
   }
+  /* Plain dark backdrop: a blur over a page with running animations can repaint the whole screen and
+     show a frame of the page behind the dialog. */
   dialog::backdrop {
-    background: rgba(4, 8, 12, 0.78);
-    backdrop-filter: blur(2px);
+    background: rgba(4, 8, 12, 0.82);
   }
 }
 
@@ -105,6 +106,12 @@
 }
 
 /* Landing-page radar (RadarSweep.tsx): only transform and opacity are animated. */
+/* While a dialog is open, the looping animations behind it (radar, logo, sync dot) are paused, and
+   they resume when it closes. This only adds a pause: the radar's own pause button still wins. */
+:root:has(dialog[open]) :is(.radar-beam, .radar-glow, .animate-sweep, .animate-ping, .animate-blink) {
+  animation-play-state: paused;
+}
+
 @keyframes radar-sweep {
   from {
     transform: rotate(-78deg);
