@@ -244,6 +244,13 @@ Las reglas R3–R7 combinan términos con contexto y tienen excepciones para el 
 - **Lista de bloqueo manual:** `config/blocklist.json` → `repos` oculta repos concretos sin regla automática.
 - **Registro de ocultos:** cada ejecución sube `hidden-log.json` y `hidden-log.csv` como *artifact* de GitHub Actions (30 días de retención), con el código y el motivo de cada repo. No se publica en la web ni se guarda en el repositorio. Como el repositorio es público, cualquier usuario con sesión en GitHub puede descargarlo desde *Actions*.
 
+
+## Verificación en buscadores e IndexNow
+
+- `public/BingSiteAuth.xml` (Bing Webmaster Tools) y `public/yandex_1d00944996310cd7.html` (Yandex Webmaster) se publican en la raíz en cada despliegue, también en los automáticos. No van en el sitemap.
+- `public/<clave>.txt` es la clave de IndexNow. Es pública por diseño.
+- Después de un despliegue que viene de un **push a `main`**, el job `indexnow` toma las URL de páginas del sitemap publicado (sin `#`, fichas ni JSON), comprueba que el archivo de la clave responda 200 y las envía en una sola petición a `https://api.indexnow.org/indexnow`. Las sincronizaciones cada 3 horas y las ejecuciones manuales no envían nada. Si IndexNow falla, queda un aviso en el log y el despliegue no se marca como fallido (`scripts/indexnow.ts`).
+
 ## Despliegue en GitHub Pages con `radar.esgeeks.com`
 
 > Nada de esto se hace automáticamente desde este repositorio. Son pasos que haces tú en GitHub y en cPanel.

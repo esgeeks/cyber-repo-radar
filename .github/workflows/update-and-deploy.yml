@@ -127,6 +127,26 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v5
 
+  # After a deployment triggered by a push to main, notify IndexNow (Bing, Yandex…) of the sitemap's
+  # page URLs in one request. Skipped for scheduled syncs and manual runs. Never fails the workflow.
+  indexnow:
+    needs: deploy
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Submit sitemap URLs to IndexNow
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: npx tsx scripts/indexnow.ts
+
   # GitHub disables scheduled workflows in public repositories after 60 days without commits.
   # Re-enabling the workflow through the API resets that counter, so the radar keeps
   # updating even when nobody pushes. No commits are created.
