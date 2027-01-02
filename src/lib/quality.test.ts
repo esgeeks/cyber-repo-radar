@@ -32,4 +32,13 @@ describe('rejectReason', () => {
     expect(rejectReason(n({ full_name: 'badguy/tool' }), bl)).toBe('blocked-owner');
     expect(rejectReason(n({ full_name: 'acme/evil' }), bl)).toBe('blocked-repo');
   });
+  it('blocks the accounts of copies with their own installer, not the originals or other repos with the same name', () => {
+    expect(rejectReason(n({ full_name: 'BugHunter-claude/claude-BugHunter' }))).toBe('blocked-owner');
+    expect(rejectReason(n({ full_name: 'cvedeck/cvedeck' }))).toBe('blocked-owner');
+    expect(rejectReason(n({ full_name: 'decepticon-lightweight/decepticon' }))).toBe('blocked-owner');
+    expect(rejectReason(n({ full_name: 'elementalsouls/Claude-BugHunter' }))).toBeNull();
+    expect(rejectReason(n({ full_name: 'HACKER2025998/cvedeck' }))).toBeNull();
+    expect(rejectReason(n({ full_name: 'BitterSecurity/Decepticon' }))).toBeNull();
+    expect(rejectReason(n({ full_name: 'someone/cvedeck-notes' }))).toBeNull();
+  });
 });
