@@ -41,4 +41,19 @@ describe('rejectReason', () => {
     expect(rejectReason(n({ full_name: 'BitterSecurity/Decepticon' }))).toBeNull();
     expect(rejectReason(n({ full_name: 'someone/cvedeck-notes' }))).toBeNull();
   });
+  it('blocks the seven accounts of the second review and keeps the originals allowed', () => {
+    for (const f of [
+      'hero-mike/Android-Mobile-Security-Sandbox-Testing',
+      'xXLoneWolf589Xx/snoop-recon-suite',
+      'SailorMo0nEpic/soc-automation-update-channel',
+      'AlbertoJAMA/php2shell-scanner',
+      'GraspProvostFill/nethunter-rootless-installer',
+      'gguf-radar/gguf-radar',
+      'blackbird-app/blackbird',
+    ])
+      expect(rejectReason(n({ full_name: f }))).toBe('blocked-owner');
+    expect(rejectReason(n({ full_name: 'Root0ne/gguf-radar' }))).toBeNull();
+    expect(rejectReason(n({ full_name: 'p1ngul1n0/blackbird' }))).toBeNull();
+    expect(rejectReason(n({ full_name: 'devploit/php2shell' }))).toBeNull();
+  });
 });
