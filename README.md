@@ -245,6 +245,16 @@ Las reglas R3–R7 combinan términos con contexto y tienen excepciones para el 
 - **Registro de ocultos:** cada ejecución sube `hidden-log.json` y `hidden-log.csv` como *artifact* de GitHub Actions (30 días de retención), con el código y el motivo de cada repo. No se publica en la web ni se guarda en el repositorio. Como el repositorio es público, cualquier usuario con sesión en GitHub puede descargarlo desde *Actions*.
 
 
+## Radar animado (portada y páginas de categoría)
+
+Desde 1280 px, un radar en SVG y CSS asoma detrás de los recuadros Nuevos 24h, Repos y Lenguajes (`src/components/RadarSweep.tsx`). No cambia la disposición: está posicionado de forma absoluta y se achica en las páginas de categoría, donde el encabezado es más bajo.
+
+- **Puntos:** hasta 10 repos creados en las últimas 24 horas, tomados de `recent.json` o `repos.json`, que la web ya carga. Tienen prioridad los de más estrellas, con variedad de grupos. En las páginas de categoría solo entran repos de esa categoría.
+- **Grupos:** cinco, cada uno con su color **y su forma**: Ofensiva, Defensa y análisis, OSINT, IA y nube, y Seguridad general.
+- **Posición:** es estable y sale del ID del repo (`src/lib/radar.ts`).
+- **Interacción:** cada punto es un enlace a la ficha interna, con un área de 24 px.
+- **Animación:** solo usa `transform` y `opacity`. Se detiene con la pestaña oculta, fuera de pantalla o con el botón de pausa. Con `prefers-reduced-motion` el radar queda quieto. Por debajo de 1280 px no se muestra ni se anima.
+
 ## Íconos
 
 `public/` contiene el logo en cuatro formatos, con URL estables en la raíz: `favicon.svg` (original), `favicon-96x96.png` (el formato que Google indica para los resultados de búsqueda), `favicon.ico` (16, 32 y 48 px, para otros servicios) y `apple-touch-icon.png` (180 px, fondo oscuro hasta los bordes). Se generaron a partir de `favicon.svg`, renderizado directamente en cada tamaño, y se guardan ya listos en el repositorio. Las 6 páginas los declaran en el `<head>`, y el build falla si falta alguno.

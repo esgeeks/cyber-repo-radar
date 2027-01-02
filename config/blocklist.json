@@ -27,7 +27,8 @@
     "StuccoSwordsmanStyle/pegboard-osint-toolkit",
     "tempobouldercharm74/redstring-osint-link-analysis",
     "vunokfertoas/artex",
-    "WyrmSponsorDefend/tremor-osint-event-monitor"
+    "WyrmSponsorDefend/tremor-osint-event-monitor",
+    "WyvernPenguinReactor/wormgpt-ai"
   ],
   "descriptionPatterns": [
     "free\\s+(robux|v-?bucks|followers|likes|diamonds|gems|coins)",
@@ -65,6 +66,7 @@
     "StormBrawlerSack/legwork-osint-ai-investigator": "red coordinada: 15 repos creados el 2026-11-13 por cuentas creadas el 2026-08-15 en unos 5 minutos; todos enlazan a descargas en awesomeosint.tools (retirado por el patrón, no se afirma que sea malware)",
     "StuccoSwordsmanStyle/pegboard-osint-toolkit": "red coordinada: 15 repos creados el 2026-11-13 por cuentas creadas el 2026-08-15 en unos 5 minutos; todos enlazan a descargas en awesomeosint.tools (retirado por el patrón, no se afirma que sea malware)",
     "tempobouldercharm74/redstring-osint-link-analysis": "red coordinada: 15 repos creados el 2026-11-13 por cuentas creadas el 2026-08-15 en unos 5 minutos; todos enlazan a descargas en awesomeosint.tools (retirado por el patrón, no se afirma que sea malware)",
-    "WyrmSponsorDefend/tremor-osint-event-monitor": "red coordinada: 15 repos creados el 2026-11-13 por cuentas creadas el 2026-08-15 en unos 5 minutos; todos enlazan a descargas en awesomeosint.tools (retirado por el patrón, no se afirma que sea malware)"
+    "WyrmSponsorDefend/tremor-osint-event-monitor": "red coordinada: 15 repos creados el 2026-11-13 por cuentas creadas el 2026-08-15 en unos 5 minutos; todos enlazan a descargas en awesomeosint.tools (retirado por el patrón, no se afirma que sea malware)",
+    "WyvernPenguinReactor/wormgpt-ai": "usa el nombre de una IA conocida por su uso malicioso (WormGPT), incluye un archivo cifrado (controller_82.enc) y su cuenta se creó el 2026-10-03; se retira por el patrón, sin afirmar que sea malware"
   }
 }

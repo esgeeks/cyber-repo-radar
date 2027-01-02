@@ -69,6 +69,11 @@
   input {
     font: inherit;
   }
+  /* The browser's clear (×) button reserves space even when the box is empty and cut the placeholder
+     on narrow phones: hide it while the placeholder is shown (it is back as soon as there is text). */
+  input[type='search']:placeholder-shown::-webkit-search-cancel-button {
+    display: none;
+  }
   dialog::backdrop {
     background: rgba(4, 8, 12, 0.78);
     backdrop-filter: blur(2px);
@@ -99,7 +104,46 @@
   @apply btn border-line text-muted hover:border-line-strong hover:text-ink;
 }
 
+/* Landing-page radar (RadarSweep.tsx): only transform and opacity are animated. */
+@keyframes radar-sweep {
+  from {
+    transform: rotate(-78deg);
+  }
+  to {
+    transform: rotate(78deg);
+  }
+}
+@keyframes radar-glow {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.radar-beam {
+  transform-origin: 50% 50%;
+  animation: radar-sweep 9s ease-in-out infinite alternate;
+  will-change: transform;
+}
+.radar-glow {
+  animation: radar-glow 2.8s ease-in-out infinite alternate;
+}
+.radar[data-paused] .radar-beam,
+.radar[data-paused] .radar-glow {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  /* A still, complete radar. */
+  .radar-beam,
+  .radar-glow {
+    animation: none !important;
+  }
+  .radar-beam {
+    transform: rotate(-32deg);
+  }
+
   *,
   *::before,
   *::after {
