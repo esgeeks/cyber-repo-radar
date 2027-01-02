@@ -21,6 +21,8 @@
  *   MAX_COPY_LOOKUPS      owner accounts looked up per run for the copy-with-installer rule (default 20;
  *                         only repositories with two download/install topics made from their own name)
  *   MAX_COPY_READMES      README files read per run for that rule (default 10; raw files)
+ *   MAX_PAGE_CHECKS       repositories checked per run for the hidden-code download page rule (default 80;
+ *                         README and page are raw files; the file list is one API request per match)
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -29,6 +31,7 @@ import reviewsConfig from '../config/reviews.json';
 import { PAGE_CATEGORIES, popularFile } from '../src/lib/pages';
 import { assessCopyInstaller, mayMatchWithoutTopics, ownNameInstallTopics } from '../src/lib/copy-installer';
 import { downloadSiteFromHomepage, downloadSiteFromReadme, hasDownloadTemplate } from '../src/lib/download-template';
+import { assessHiddenPage, NO_CODE_LANGUAGES } from '../src/lib/hidden-page';
 import { findNetworks, matchRemembered, OWNER_ID_MARGIN, readmeSites, rememberNetworks, sharedSites, siteKey, type NetworkRepo, type RememberedNetwork } from '../src/lib/network';
 import { buildRepos, popularSubset, recentSubset, RECENT_DAYS, summarize, type HiddenEntry, type QueryResult, type RepoSignals } from '../src/lib/pipeline';
 import { ownersToLookUp, type AccountCache } from '../src/lib/popular';
@@ -46,6 +49,11 @@ const EXISTENCE_CACHE = join(CACHE_DIR, 'existence.json');
 const SIGNALS_CACHE = join(CACHE_DIR, 'signals.json');
 /** Networks detected by R9 in earlier syncs (site, accounts, creation range). Private: never published. */
 const NETWORKS_CACHE = join(CACHE_DIR, 'networks.json');
+/** R13 results per repository id (re-checked when the repository is pushed, or after a week). Private. */
+const PAGES_CACHE = join(CACHE_DIR, 'pages.json');
+const PAGE_RECHECK_DAYS = 7;
+/** Repositories whose README or page could not be read are retried after this many hours. */
+const PAGE_RETRY_HOURS = 24;
 const intEnv = (name: string, fallback: number) => {
   const n = Number(process.env[name]);
   return Number.isFinite(n) && n >= 0 ? Math.trunc(n) : fallback;
@@ -57,6 +65,7 @@ const MAX_README_FETCHES = intEnv('MAX_README_FETCHES', 30);
 const MAX_TEMPLATE_READMES = intEnv('MAX_TEMPLATE_READMES', 20);
 const MAX_COPY_LOOKUPS = intEnv('MAX_COPY_LOOKUPS', 20);
 const MAX_COPY_READMES = intEnv('MAX_COPY_READMES', 10);
+const MAX_PAGE_CHECKS = intEnv('MAX_PAGE_CHECKS', 80);
 const MAX_FAILED_RATIO = 0.5;
 const SEARCH_RESULT_CAP = 1000;
 
@@ -326,6 +335,55 @@ async function main() {
   repos = repos.filter((r) => !copyHidden.has(r.id));
   log(`Copies with own installer: ${copyHidden.size} repos hidden, ${copyLookups} account lookups (${copyLookupErrors} failed), ${copyReadmes} READMEs read`);
 
+  // 1e. R13 — download through a page of hidden code (src/lib/hidden-page.ts): a README download link to a
+  //     github.io page of the same author AND a page that is almost all encoded code AND no code of the
+  //     tool. Only repositories with no code language are read; results are cached per id and pushedAt;
+  //     new repositories are checked first; anything that could not be read hides nothing.
+  type PageEntry = { pushedAt: string; state: 'clear' | 'hide' | 'retry'; detail?: string; checkedAt: string };
+  const pageCache = await loadJson<Record<string, PageEntry>>(PAGES_CACHE);
+  const nowMs = now.getTime();
+  const fresh = (e: PageEntry | undefined, r: Repo) =>
+    !!e && e.pushedAt === r.pushedAt && nowMs - new Date(e.checkedAt).getTime() < (e.state === 'retry' ? PAGE_RETRY_HOURS * 3600_000 : PAGE_RECHECK_DAYS * 86_400_000);
+  const pageCandidates = repos.filter((r) => NO_CODE_LANGUAGES.has(r.language));
+  const storedNow = new Set(built.storedIds);
+  const toCheckPages = pageCandidates
+    .filter((r) => !fresh(pageCache[String(r.id)], r))
+    .sort((a, b) => Number(storedNow.has(a.id)) - Number(storedNow.has(b.id)) || (pageCache[String(a.id)] ? 1 : 0) - (pageCache[String(b.id)] ? 1 : 0) || b.firstSeen.localeCompare(a.firstSeen))
+    .slice(0, MAX_PAGE_CHECKS);
+  let pageReads = 0;
+  let treeLookups = 0;
+  for (const r of toCheckPages) {
+    const stamp = { pushedAt: r.pushedAt, checkedAt: now.toISOString() };
+    const readme = await fetchReadme(r.fullName);
+    let verdict = assessHiddenPage({ owner: r.owner, language: r.language, readme });
+    if (verdict.reason === 'needs-page') {
+      pageReads++;
+      const page = await fetchPage(r.fullName, verdict.pageUrl!);
+      verdict = assessHiddenPage({ owner: r.owner, language: r.language, readme, page });
+      if (verdict.hide || verdict.reason === 'files-unreadable') {
+        // Confirm "no code" with the file list (one API request, only for pages that already match).
+        treeLookups++;
+        const tree = await client.lookup<{ tree?: { path: string; type: string }[] }>(`repos/${r.fullName}/git/trees/HEAD?recursive=1`);
+        const files = tree.status === 'found' && tree.data.tree ? tree.data.tree.filter((t) => t.type === 'blob').map((t) => t.path) : null;
+        verdict = assessHiddenPage({ owner: r.owner, language: r.language, readme, page, files });
+      }
+    }
+    const unreadable = readme === null || verdict.reason === 'page-unreadable' || verdict.reason === 'files-unreadable';
+    pageCache[String(r.id)] = { ...stamp, state: verdict.hide ? 'hide' : unreadable ? 'retry' : 'clear', ...(verdict.hide ? { detail: verdict.signals.join('; ') } : {}) };
+  }
+  const pageHidden = new Set<number>();
+  for (const r of pageCandidates) {
+    const e = pageCache[String(r.id)];
+    if (e?.state !== 'hide' || e.pushedAt !== r.pushedAt) continue;
+    pageHidden.add(r.id);
+    hiddenLog.push({ id: r.id, fullName: r.fullName, code: 'R13-descarga-pagina-codigo-oculto', detail: e.detail ?? '', stars: r.stars, forks: r.forks, createdAt: r.createdAt, source: storedNow.has(r.id) ? 'stored' : 'new' });
+  }
+  repos = repos.filter((r) => !pageHidden.has(r.id));
+  const keepIds = new Set(pageCandidates.map((r) => String(r.id)));
+  for (const id of Object.keys(pageCache)) if (!keepIds.has(id)) delete pageCache[id];
+  await saveJson(PAGES_CACHE, pageCache);
+  log(`Hidden-code download pages: ${pageHidden.size} repos hidden; ${toCheckPages.length} of ${pageCandidates.length} no-code repos checked, ${pageReads} pages read, ${treeLookups} file-list lookups`);
+
   // 2. Popular tab: account age (cached between runs) and 50–99 stars without forks.
   const owners = ownersToLookUp(repos, accounts, now.getTime(), MAX_ACCOUNT_LOOKUPS);
   let accountErrors = 0;
@@ -395,6 +453,31 @@ async function loadJson<T extends object>(path: string): Promise<T> {
 async function saveJson(path: string, value: unknown): Promise<void> {
   await mkdir(CACHE_DIR, { recursive: true });
   await writeFile(path, JSON.stringify(value));
+}
+
+/**
+ * HTML of a github.io page, read as text (never run). Tried in order: the file in the repository (HEAD,
+ * gh-pages, docs/), the user site repository (owner.github.io) and the github.io address itself. Null
+ * when none could be read.
+ */
+async function fetchPage(fullName: string, url: string): Promise<string | null> {
+  const read = async (u: string) => {
+    try {
+      const res = await fetch(u, { signal: AbortSignal.timeout(15_000), redirect: 'error' });
+      return res.ok ? (await res.text()).slice(0, 3_000_000) : null;
+    } catch {
+      return null;
+    }
+  };
+  const [owner] = fullName.split('/');
+  const u = new URL(url);
+  const inRepo = u.pathname.split('/').slice(2).join('/');
+  const files = [inRepo && !inRepo.endsWith('/') ? inRepo : `${inRepo}index.html`, 'index.html', 'docs/index.html'].filter((v, i, a) => v && a.indexOf(v) === i);
+  for (const branch of ['HEAD', 'gh-pages']) for (const f of files) { const t = await read(`https://raw.githubusercontent.com/${fullName}/${branch}/${f}`); if (t) return t; }
+  const userPath = u.pathname.replace(/^\/+/, '');
+  const t = await read(`https://raw.githubusercontent.com/${owner}/${owner}.github.io/HEAD/${!userPath || userPath.endsWith('/') ? `${userPath}index.html` : userPath}`);
+  if (t) return t;
+  return read(u.href);
 }
 
 /** README text from raw.githubusercontent.com (a plain file read, not an API request). Null when absent. */
