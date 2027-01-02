@@ -12,7 +12,7 @@ const es: Messages = {
   radar: {
     pause: 'Pausar la animación del radar',
     resume: 'Reanudar la animación del radar',
-    dotLabel: '{name}: {category} ({group}), {stars}. Abrir la ficha',
+    dotLabel: '{name}: {kind}, {stars}. Abrir la ficha',
     stars: '{count} estrellas',
     oneStar: '1 estrella',
     groups: { offensive: 'Ofensiva', defense: 'Defensa y análisis', osint: 'OSINT', 'ai-cloud': 'IA y nube', general: 'Seguridad general' },

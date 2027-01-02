@@ -95,3 +95,54 @@ describe('radar: smaller radar on category pages', () => {
     for (const d of dots) expect((d.y / 200) * 157 + 12).toBeLessThanOrEqual(157 - 68); // dot + hit area above the boxes
   });
 });
+
+describe('radar: specific categories first, code only, no repeated names', () => {
+  const at = (h: number) => hoursAgo(h);
+  it('prefers specific categories; "General security" only completes when fewer than 8 specific ones exist', async () => {
+    const { MIN_SPECIFIC_DOTS } = await import('./radar');
+    const general = makeRepo({ id: 50, stars: 9999, createdAt: at(2), categories: ['cybersecurity'] });
+    const specific = Array.from({ length: 9 }, (_, i) => makeRepo({ id: 60 + i, stars: 10 + i, createdAt: at(3), categories: [i % 2 ? 'osint' : 'blue-team'] }));
+    expect(selectRadarRepos([general, ...specific], NOW).map((r) => r.id)).not.toContain(50); // 9 specific: no general even with more stars
+    const few = selectRadarRepos([general, makeRepo({ id: 51, stars: 8000, createdAt: at(2), categories: ['cybersecurity'] }), ...specific.slice(0, 5)], NOW);
+    expect(few).toHaveLength(MIN_SPECIFIC_DOTS - 1); // 5 specific + the 2 general available
+    expect(few.map((r) => r.id)).toEqual(expect.arrayContaining([50, 51]));
+  });
+
+  it('excludes repositories without a language detected by GitHub (only from the radar)', () => {
+    const picked = selectRadarRepos([makeRepo({ id: 70, stars: 500, createdAt: at(1), categories: ['osint'], language: null }), makeRepo({ id: 71, stars: 5, createdAt: at(1), categories: ['osint'], language: 'Go' })], NOW);
+    expect(picked.map((r) => r.id)).toEqual([71]);
+  });
+
+  it('shows a name once when the group and the category are called the same', async () => {
+    const { kindText } = await import('./radar');
+    expect(kindText('OSINT', 'OSINT')).toBe('OSINT');
+    expect(kindText('Pentesting', 'Ofensiva')).toBe('Ofensiva · Pentesting');
+    expect(kindText('OSINT', 'OSINT', ', ')).toBe('OSINT');
+  });
+
+  it('places the label inside the radar, above the boxes, away from the pause button and the dot', async () => {
+    const { placeLabel } = await import('./radar');
+    const radar = { width: 315, height: 157, coveredBottom: 68 };
+    const button = { left: 315 - 38, top: 0, width: 38, height: 38 };
+    for (const dot of [{ x: 270, y: 20 }, { x: 290, y: 60 }, { x: 20, y: 80 }, { x: 157, y: 30 }, { x: 157, y: 85 }]) {
+      const p = placeLabel(radar, dot, { width: 224, height: 40 }, [button]);
+      expect(p.left).toBeGreaterThanOrEqual(0);
+      expect(p.left + 224).toBeLessThanOrEqual(315);
+      expect(p.top).toBeGreaterThanOrEqual(0);
+      expect(p.top + 40).toBeLessThanOrEqual(157 - 68);
+      const hit = (r: { left: number; top: number; width: number; height: number }) => p.left < r.left + r.width && r.left < p.left + 224 && p.top < r.top + r.height && r.top < p.top + 40;
+      expect(hit(button)).toBe(false);
+      expect(hit({ left: dot.x - 12, top: dot.y - 12, width: 24, height: 24 })).toBe(false);
+    }
+  });
+});
+
+describe('radar: dots only where their label fits', () => {
+  it('skips spots vetoed by the label check and stays stable', () => {
+    const accept = (x: number) => x < 200; // e.g. only the left half
+    const dots = placeDots([1, 2, 3, 4, 5], MAX_DOT_Y, accept);
+    expect(dots).toHaveLength(5);
+    for (const d of dots) expect(d.x).toBeLessThan(200);
+    expect(placeDots([1, 2, 3, 4, 5], MAX_DOT_Y, accept)).toEqual(dots);
+  });
+});

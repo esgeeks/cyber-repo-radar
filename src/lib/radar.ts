@@ -19,6 +19,8 @@ export const MIN_DOT_Y = 18;
 /** Minimum distance between dots, in viewBox units (≈ 25 px at full size): hit areas never overlap. */
 export const MIN_DOT_DISTANCE = 26;
 export const MAX_DOTS = 10;
+/** "General security" repositories only complete the radar when fewer than this many specific ones exist. */
+export const MIN_SPECIFIC_DOTS = 8;
 export const MAX_NAME_LENGTH = 32;
 
 export type RadarGroupId = 'offensive' | 'defense' | 'osint' | 'ai-cloud' | 'general';
@@ -45,15 +47,27 @@ export function groupOf(category: CategoryId): RadarGroupId {
 }
 
 /**
- * Up to MAX_DOTS repositories created in the 24 hours before `now`, from the already filtered data:
- * first the most starred of each group (variety), then the most starred of the rest.
- * On a category page only repositories of that category are used.
+ * Up to MAX_DOTS repositories created in the 24 hours before `now`, from the already filtered data.
+ * Only repositories with code (a language detected by GitHub). Repositories with a specific category
+ * come first: the most starred of each group (variety), then the most starred of the rest; "General
+ * security" ones only complete the radar when fewer than MIN_SPECIFIC_DOTS specific ones exist.
+ * On a category page only repositories of that category are used. This only affects the radar.
  */
 export function selectRadarRepos(repos: readonly Repo[], now: number, pageCategory: CategoryId | null = null, max: number = MAX_DOTS): Repo[] {
   const fresh = repos
     .filter((r) => now - new Date(r.createdAt).getTime() <= DAY && now >= new Date(r.createdAt).getTime() - DAY)
     .filter((r) => !pageCategory || r.categories.includes(pageCategory))
+    .filter((r) => Boolean(r.language && r.language.trim()))
     .sort((a, b) => b.stars - a.stars || b.forks - a.forks || a.id - b.id);
+  const isGeneral = (r: Repo) => groupOf(mainCategory(r, pageCategory)) === 'general';
+  const specific = pickVaried(fresh.filter((r) => !isGeneral(r)), pageCategory, max);
+  const general = fresh.filter(isGeneral);
+  const filled = specific.length < MIN_SPECIFIC_DOTS ? [...specific, ...general.slice(0, MIN_SPECIFIC_DOTS - specific.length)] : specific;
+  return filled.sort((a, b) => b.stars - a.stars || a.id - b.id);
+}
+
+/** The most starred of each group first (variety), then the most starred of the rest; input sorted by stars. */
+function pickVaried(fresh: readonly Repo[], pageCategory: CategoryId | null, max: number): Repo[] {
   const picked: Repo[] = [];
   const seenGroups = new Set<RadarGroupId>();
   // Variety: on a category page the groups are categories themselves; elsewhere the five groups.
@@ -70,7 +84,7 @@ export function selectRadarRepos(repos: readonly Repo[], now: number, pageCatego
     if (picked.length >= max) break;
     if (!picked.includes(r)) picked.push(r);
   }
-  return picked.sort((a, b) => b.stars - a.stars || a.id - b.id);
+  return picked;
 }
 
 /** Deterministic pseudo-random number in [0, 1) from an id and an attempt number. */
@@ -99,10 +113,10 @@ export function visibleMaxY(radarPx: number, coveredPx: number): number {
 }
 
 /**
- * A stable position per repository: angle and distance come from its id. If a spot is too close to a
+ * A stable position per repository. `accept` can veto a spot (e.g. where a label would not fit).: angle and distance come from its id. If a spot is too close to a
  * dot already placed (repositories processed by id), the next candidate for that id is tried.
  */
-export function placeDots(ids: readonly number[], maxY: number = MAX_DOT_Y): DotPosition[] {
+export function placeDots(ids: readonly number[], maxY: number = MAX_DOT_Y, accept: (x: number, y: number) => boolean = () => true): DotPosition[] {
   const placed: DotPosition[] = [];
   for (const id of [...ids].sort((a, b) => a - b)) {
     for (let attempt = 0; attempt < 200; attempt++) {
@@ -110,7 +124,7 @@ export function placeDots(ids: readonly number[], maxY: number = MAX_DOT_Y): Dot
       const dist = RADIUS * (0.34 + hash01(id, attempt * 2 + 1) * 0.6);
       const x = CENTER.x + dist * Math.cos(angle);
       const y = CENTER.y - dist * Math.sin(angle);
-      if (y > maxY || y < MIN_DOT_Y) continue;
+      if (y > maxY || y < MIN_DOT_Y || !accept(x, y)) continue;
       if (placed.some((p) => Math.hypot(p.x - x, p.y - y) < MIN_DOT_DISTANCE)) continue;
       placed.push({ id, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 });
       break;
@@ -122,4 +136,59 @@ export function placeDots(ids: readonly number[], maxY: number = MAX_DOT_Y): Dot
 /** Repository name for the dot's label: long names are cut (React escapes the text). */
 export function shortName(name: string, max: number = MAX_NAME_LENGTH): string {
   return name.length > max ? `${name.slice(0, max - 1)}…` : name;
+}
+
+export interface Rect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+const overlaps = (a: Rect, b: Rect) => a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
+
+/**
+ * Where to put a dot's label (pixels inside the radar): above, below, right or left of the dot, the
+ * first spot that stays inside the radar and above the figure boxes without covering the pause button
+ * or the dot itself. Falls back to the spot with the smallest overlap.
+ */
+export function placeLabel(
+  radar: { width: number; height: number; coveredBottom: number },
+  dot: { x: number; y: number },
+  label: { width: number; height: number },
+  avoid: Rect[],
+  gap = 13,
+): { left: number; top: number; ok: boolean } {
+  const maxBottom = radar.height - radar.coveredBottom - 2;
+  const clampX = (x: number) => Math.max(0, Math.min(radar.width - label.width, x));
+  const clampY = (y: number) => Math.max(0, Math.min(maxBottom - label.height, y));
+  const dotRect: Rect = { left: dot.x - 12, top: dot.y - 12, width: 24, height: 24 };
+  const candidates = [
+    { left: clampX(dot.x - label.width / 2), top: dot.y - gap - label.height },
+    { left: clampX(dot.x - label.width / 2), top: dot.y + gap },
+    { left: dot.x + gap, top: clampY(dot.y - label.height / 2) },
+    { left: dot.x - gap - label.width, top: clampY(dot.y - label.height / 2) },
+    { left: clampX(dot.x - label.width / 2), top: clampY(dot.y - gap - label.height) },
+    { left: clampX(dot.x + gap), top: clampY(dot.y + gap) },
+    { left: clampX(dot.x - gap - label.width), top: clampY(dot.y + gap) },
+  ];
+  let best = candidates[0]!;
+  let bestScore = Infinity;
+  for (const c of candidates) {
+    const r: Rect = { left: c.left, top: c.top, width: label.width, height: label.height };
+    const outside = c.left < 0 || c.top < 0 || c.left + label.width > radar.width || c.top + label.height > maxBottom;
+    const hits = [dotRect, ...avoid].filter((a) => overlaps(r, a)).length;
+    const score = (outside ? 10 : 0) + hits;
+    if (score === 0) return { ...c, ok: true };
+    if (score < bestScore) {
+      bestScore = score;
+      best = c;
+    }
+  }
+  return { ...best, ok: false };
+}
+
+/** Category and group in one text, without repeating a name ("OSINT", not "OSINT · OSINT"). */
+export function kindText(category: string, group: string, separator = ' · '): string {
+  return category.toLowerCase() === group.toLowerCase() ? category : `${group}${separator}${category}`;
 }

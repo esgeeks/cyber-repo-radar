@@ -10,7 +10,7 @@ const en = {
   radar: {
     pause: 'Pause the radar animation',
     resume: 'Resume the radar animation',
-    dotLabel: '{name}: {category} ({group}), {stars}. Open details',
+    dotLabel: '{name}: {kind}, {stars}. Open details',
     stars: '{count} stars',
     oneStar: '1 star',
     groups: { offensive: 'Offensive', defense: 'Defense & analysis', osint: 'OSINT', 'ai-cloud': 'AI & cloud', general: 'General security' },

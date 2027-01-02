@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { interpolate, useI18n } from '../i18n';
 import { compactNumber } from '../lib/format';
-import { CENTER, groupOf, MAX_DOT_Y, mainCategory, placeDots, RADAR_GROUPS, RADIUS, shortName, visibleMaxY, type RadarGroupId } from '../lib/radar';
+import { CENTER, groupOf, kindText, MAX_DOT_Y, mainCategory, placeDots, placeLabel, RADAR_GROUPS, RADIUS, shortName, visibleMaxY, type RadarGroupId } from '../lib/radar';
 import type { CategoryId, Repo } from '../lib/types';
 
 interface Props {
@@ -10,6 +10,10 @@ interface Props {
   pageCategory: CategoryId | null;
   detailHref: (fullName: string) => string;
 }
+
+/** Label size for a radar `width` px wide, and the area of the pause button (top-right corner). */
+const labelSizeFor = (width: number) => ({ width: Math.min(224, width - 4), height: 40 });
+const pauseRect = (width: number) => ({ left: width - 38, top: 0, width: 38, height: 38 });
 
 const RINGS = [0.25, 0.5, 0.75, 1].map((f) => RADIUS * f);
 const GUIDES = [30, 60, 90, 120, 150];
@@ -46,11 +50,17 @@ export function RadarSweep({ repos, pageCategory, detailHref }: Props) {
   // Dots stay in the band above the figure boxes: it depends on the radar's real size (smaller on
   // category pages, whose header is lower).
   const [maxY, setMaxY] = useState(MAX_DOT_Y);
+  const [size, setSize] = useState({ width: 416, height: 208, covered: 68 });
   useEffect(() => {
     const el = ref.current;
     const boxes = el?.parentElement?.querySelector('dl');
     if (!el || !boxes || !('ResizeObserver' in window)) return;
-    const update = () => setMaxY(visibleMaxY(el.getBoundingClientRect().height, boxes.getBoundingClientRect().height));
+    const update = () => {
+      const r = el.getBoundingClientRect();
+      const covered = boxes.getBoundingClientRect().height;
+      setMaxY(visibleMaxY(r.height, covered));
+      setSize({ width: r.width, height: r.height, covered });
+    };
     const ro = new ResizeObserver(update);
     ro.observe(el);
     update();
@@ -76,15 +86,29 @@ export function RadarSweep({ repos, pageCategory, detailHref }: Props) {
   const dots = useMemo(() => {
     if (!repos?.length) return [];
     const byId = new Map(repos.map((r) => [r.id, r]));
-    return placeDots(repos.map((r) => r.id), maxY).map((p, i) => {
+    // Only spots where the dot's label fits without covering the pause button, the dot or the boxes.
+    const toPx = (x: number, y: number) => ({ x: (x / 400) * size.width, y: (y / 200) * size.height });
+    const fits = (x: number, y: number) =>
+      placeLabel({ width: size.width, height: size.height, coveredBottom: size.covered }, toPx(x, y), labelSizeFor(size.width), [pauseRect(size.width)]).ok;
+    return placeDots(repos.map((r) => r.id), maxY, fits).map((p, i) => {
       const repo = byId.get(p.id)!;
       const category = mainCategory(repo, pageCategory);
       return { ...p, repo, category, group: groupOf(category), delay: -((i * 0.7) % 2.8) };
     });
-  }, [repos, pageCategory, maxY]);
+  }, [repos, pageCategory, maxY, size]);
 
   const paused = userPaused || tabHidden || offscreen;
   const current = dots.find((d) => d.id === active);
+  // The label never covers the pause button, the active dot or the boxes, and stays inside the radar.
+  const labelSize = labelSizeFor(size.width);
+  const labelPos = current
+    ? placeLabel(
+        { width: size.width, height: size.height, coveredBottom: size.covered },
+        { x: (current.x / 400) * size.width, y: (current.y / 200) * size.height },
+        labelSize,
+        [pauseRect(size.width)],
+      )
+    : null;
 
   return (
     <div
@@ -133,8 +157,7 @@ export function RadarSweep({ repos, pageCategory, detailHref }: Props) {
       {dots.map((d) => {
         const label = interpolate(t.radar.dotLabel, {
           name: d.repo.name,
-          category: t.categories[d.category],
-          group: t.radar.groups[d.group],
+          kind: kindText(t.categories[d.category], t.radar.groups[d.group], ', '),
           stars: d.repo.stars === 1 ? t.radar.oneStar : interpolate(t.radar.stars, { count: d.repo.stars.toLocaleString(locale) }),
         });
         return (
@@ -156,20 +179,17 @@ export function RadarSweep({ repos, pageCategory, detailHref }: Props) {
         );
       })}
 
-      {current && (
+      {current && labelPos && (
         <div
-          className="pointer-events-none absolute z-10 w-56 rounded-md border border-line-strong bg-panel/95 px-2.5 py-1.5 shadow-lg"
-          style={{
-            left: `clamp(0px, calc(${(current.x / 400) * 100}% - 7rem), calc(100% - 14rem))`,
-            top: current.y >= 64 ? `calc(${(current.y / 200) * 100}% - 3.9rem)` : `calc(${(current.y / 200) * 100}% + 0.9rem)`,
-          }}
+          className="radar-label pointer-events-none absolute z-10 flex flex-col justify-center overflow-hidden rounded-md border border-line-strong bg-panel/95 px-2.5 leading-tight shadow-lg"
+          style={{ left: labelPos.left, top: labelPos.top, width: labelSize.width, height: labelSize.height }}
           aria-hidden="true"
         >
           <p className="truncate font-mono text-[13px] font-semibold text-ink">{shortName(current.repo.name)}</p>
           <p className="flex items-center gap-1.5 truncate text-xs text-muted">
             <Shape group={current.group} size={10} />
             <span className="truncate">
-              {t.radar.groups[current.group]} · {t.categories[current.category]} · ★ {compactNumber(current.repo.stars, locale)}
+              {kindText(t.categories[current.category], t.radar.groups[current.group])} · ★ {compactNumber(current.repo.stars, locale)}
             </span>
           </p>
         </div>
