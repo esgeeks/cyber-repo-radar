@@ -13,7 +13,7 @@ import {
 const { copies, originals, legitimate } = fixtures;
 const everyone = [...copies, ...originals, ...legitimate];
 
-describe('R12: the three real copies (also blocked by M1) are hidden by the rule on its own', () => {
+describe('R12: the five real copies (also blocked by M1) are hidden by the rule on its own', () => {
   for (const c of copies) {
     it(c.fullName, () => {
       const v = assessCopyInstaller({ repo: c, accountCreatedAt: c.accountCreatedAt, others: everyone, readme: c.readmeInstall });
@@ -21,11 +21,16 @@ describe('R12: the three real copies (also blocked by M1) are hidden by the rule
       expect(v.signals.length).toBeGreaterThanOrEqual(3);
     });
   }
+  it('gguf-radar is caught by way 2 (no download topics); the others by way 1', () => {
+    const ways = Object.fromEntries(copies.map((c) => [c.fullName, assessCopyInstaller({ repo: c, accountCreatedAt: c.accountCreatedAt, others: everyone, readme: c.readmeInstall }).way]));
+    expect(ways['gguf-radar/gguf-radar']).toBe(2);
+    expect(ways['cvedeck/cvedeck']).toBe(1);
+  });
   it('finds each original as the copied description', () => {
     expect(copies.map((c) => copiedDescriptionOf(c, everyone)?.fullName)).toEqual(originals.map((o) => o.fullName));
   });
   it('reads the README pointing to an installer in its own releases', () => {
-    for (const c of copies) expect(readmePointsToOwnInstaller(c.readmeInstall, c.fullName)).toBe(true);
+    for (const c of copies) if (c.readmeInstall) expect(readmePointsToOwnInstaller(c.readmeInstall, c.fullName)).toBe(true);
   });
   it('does not depend on the names: the same data under other names still matches', () => {
     const c = copies[2]!;
@@ -36,8 +41,17 @@ describe('R12: the three real copies (also blocked by M1) are hidden by the rule
 
 describe('R12: no signal is enough on its own', () => {
   const c = copies[1]!;
-  it('needs the own-name topics', () => {
-    expect(assessCopyInstaller({ repo: { ...c, topics: ['pentesting', 'exploit'] }, accountCreatedAt: c.accountCreatedAt, others: everyone, readme: c.readmeInstall })).toMatchObject({ hide: false, reason: 'topics' });
+  it('without the own-name topics, only way 2 can match (and it needs all three of its signals)', () => {
+    const noTopics = { ...c, topics: ['pentesting', 'exploit'] };
+    expect(assessCopyInstaller({ repo: noTopics, accountCreatedAt: c.accountCreatedAt, others: everyone }).way).toBe(2);
+    expect(assessCopyInstaller({ repo: { ...noTopics, description: c.description!.replace(/^Install /, '') }, accountCreatedAt: c.accountCreatedAt, others: everyone }).hide).toBe(false);
+    expect(assessCopyInstaller({ repo: noTopics, accountCreatedAt: c.accountCreatedAt, others: [] })).toMatchObject({ hide: false, reason: 'no-extra' });
+    expect(assessCopyInstaller({ repo: noTopics, accountCreatedAt: '2020-01-01T00:00:00Z', others: everyone })).toMatchObject({ hide: false, reason: 'account-old' });
+    expect(assessCopyInstaller({ repo: noTopics, accountCreatedAt: null, others: everyone })).toMatchObject({ hide: false, reason: 'account-unknown' });
+  });
+  it('way 2 does not hide when the original is not in our data', () => {
+    const g = copies.find((x) => x.fullName === 'gguf-radar/gguf-radar')!;
+    expect(assessCopyInstaller({ repo: g, accountCreatedAt: g.accountCreatedAt, others: copies }).hide).toBe(false);
   });
   it('needs a recent account, and hides nothing when the account date is unknown', () => {
     expect(assessCopyInstaller({ repo: c, accountCreatedAt: '2020-01-01T00:00:00Z', others: everyone, readme: c.readmeInstall })).toMatchObject({ hide: false, reason: 'account-old' });
@@ -57,7 +71,14 @@ describe('R12: no signal is enough on its own', () => {
 describe('R12: legitimate projects stay visible', () => {
   it('generic download topics that are not made from the repository name do not count', () => {
     for (const r of legitimate) expect(ownNameInstallTopics(r.name, r.topics)).toEqual([]);
+  });
+  it('legitimate projects stay visible even with a brand-new account and a README pointing to releases', () => {
     for (const r of legitimate) expect(assessCopyInstaller({ repo: r, accountCreatedAt: r.createdAt, others: everyone, readme: '[tool.zip](../../releases)' }).hide).toBe(false);
+  });
+  it('descriptions starting with "Download" that are not copies stay visible (ipverse, instaloader)', () => {
+    const downloaders = legitimate.filter((r) => /^download/i.test(r.description ?? ''));
+    expect(downloaders.map((r) => r.fullName).sort()).toEqual(['instaloader/instaloader', 'ipverse/as-ip-blocks', 'ipverse/as-metadata']);
+    for (const r of downloaders) expect(copiedDescriptionOf(r, everyone)).toBeNull();
   });
   it('a fork or community version that says so is not hidden', () => {
     const lite = legitimate[2]!;

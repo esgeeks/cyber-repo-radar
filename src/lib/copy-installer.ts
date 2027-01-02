@@ -1,7 +1,7 @@
 /**
- * R12 — copies with their own installer. A repository is hidden only when ALL the required signals and
- * at least one extra signal hold:
+ * R12 — copies with their own installer. Two ways, each requiring several signals at once.
  *
+ * Way 1 (download topics): ALL the required signals and at least one extra signal.
  * Required
  *   1. At least two download/install topics made from the repository's own name: download-X, install-X,
  *      X-downloader, X-installer (X = the repository name, normalized).
@@ -11,6 +11,12 @@
  *   a. The description starts with "Install" or "Download".
  *   b. The description almost matches that of an older or more starred repository.
  *   c. The README points to an installer or an archive in the repository's own releases.
+ *
+ * Way 2 (no topics needed): ALL of these at once
+ *   - the owner account was created shortly before the repository (0 to ACCOUNT_WINDOW_HOURS);
+ *   - the description starts with "Install" or "Download";
+ *   - the description almost matches that of an older or more starred repository IN OUR DATA (when the
+ *     original is not in our data, this way hides nothing).
  *
  * A repository that presents itself as a fork or a community/unofficial version is never hidden by this
  * rule. No signal is enough on its own. Nothing here claims a repository is malicious.
@@ -133,14 +139,42 @@ export interface CopyInstallerVerdict {
   signals: string[];
   /** Why the repository is not hidden (when hide is false). */
   reason?: 'topics' | 'fork' | 'account-unknown' | 'account-old' | 'no-extra';
+  /** Which way matched (when hide is true). */
+  way?: 1 | 2;
   /** True when the extra signals are missing and the README was not read yet. */
   needsReadme?: boolean;
 }
 
-export function assessCopyInstaller({ repo, accountCreatedAt, others, readme }: CopyInstallerInput): CopyInstallerVerdict {
+/**
+ * True when a repository may match way 2 from local data alone (description starting with Install or
+ * Download and copied from another repository in our data), so the owner account is worth looking up.
+ */
+export function mayMatchWithoutTopics(repo: RepoLike, others: readonly RepoLike[]): boolean {
+  return startsWithInstallOrDownload(repo.description) && !declaresFork(repo.description) && copiedDescriptionOf(repo, others) !== null;
+}
+
+/** Way 2: recent account + description starting with Install/Download + description copied from our data. */
+function assessWithoutTopics({ repo, accountCreatedAt, others }: CopyInstallerInput): CopyInstallerVerdict {
+  const signals: string[] = [];
+  if (!startsWithInstallOrDownload(repo.description)) return { hide: false, signals, reason: 'topics' };
+  signals.push('descripción que empieza con Install/Download');
+  const original = copiedDescriptionOf(repo, others);
+  if (!original) return { hide: false, signals, reason: 'no-extra' };
+  signals.push(`descripción casi igual a la de ${original.fullName}`);
+  if (declaresFork(repo.description)) return { hide: false, signals, reason: 'fork' };
+  const recent = accountCreatedShortlyBefore(accountCreatedAt, repo.createdAt);
+  if (recent === null) return { hide: false, signals, reason: 'account-unknown' };
+  if (!recent) return { hide: false, signals, reason: 'account-old' };
+  const minutes = Math.round((new Date(repo.createdAt).getTime() - new Date(accountCreatedAt!).getTime()) / 60000);
+  signals.unshift(`cuenta creada ${minutes} min antes que el repositorio`);
+  return { hide: true, signals, way: 2 };
+}
+
+export function assessCopyInstaller(input: CopyInstallerInput): CopyInstallerVerdict {
+  const { repo, accountCreatedAt, others, readme } = input;
   const topics = ownNameInstallTopics(repo.name, repo.topics);
   const signals: string[] = [];
-  if (topics.length < 2) return { hide: false, signals, reason: 'topics' };
+  if (topics.length < 2) return assessWithoutTopics(input);
   signals.push(`topics de descarga con su propio nombre: ${topics.join(', ')}`);
   if (declaresFork(repo.description)) return { hide: false, signals, reason: 'fork' };
   const recent = accountCreatedShortlyBefore(accountCreatedAt, repo.createdAt);
@@ -153,6 +187,6 @@ export function assessCopyInstaller({ repo, accountCreatedAt, others, readme }: 
   if (original) signals.push(`descripción casi igual a la de ${original.fullName}`);
   if (readme && readmePointsToOwnInstaller(readme, repo.fullName)) signals.push('README que dirige a un instalador o archivo en sus propios releases');
   const extras = signals.length - 2;
-  if (extras >= 1) return { hide: true, signals };
+  if (extras >= 1) return { hide: true, signals, way: 1 };
   return { hide: false, signals, reason: 'no-extra', needsReadme: readme === undefined };
 }

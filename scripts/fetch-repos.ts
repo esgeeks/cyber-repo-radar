@@ -27,7 +27,7 @@ import { dirname, join } from 'node:path';
 import queriesConfig from '../config/queries.json';
 import reviewsConfig from '../config/reviews.json';
 import { PAGE_CATEGORIES, popularFile } from '../src/lib/pages';
-import { assessCopyInstaller, ownNameInstallTopics } from '../src/lib/copy-installer';
+import { assessCopyInstaller, mayMatchWithoutTopics, ownNameInstallTopics } from '../src/lib/copy-installer';
 import { downloadSiteFromHomepage, downloadSiteFromReadme, hasDownloadTemplate } from '../src/lib/download-template';
 import { findNetworks, matchRemembered, OWNER_ID_MARGIN, readmeSites, rememberNetworks, sharedSites, siteKey, type NetworkRepo, type RememberedNetwork } from '../src/lib/network';
 import { buildRepos, popularSubset, recentSubset, RECENT_DAYS, summarize, type HiddenEntry, type QueryResult, type RepoSignals } from '../src/lib/pipeline';
@@ -297,17 +297,19 @@ async function main() {
   repos = repos.filter((r) => !templateHidden.has(r.id));
   log(`Download templates: ${templateHidden.size} repos hidden, ${templateReadmes} READMEs read`);
 
-  // 1d. R12 — copies with their own installer: two download/install topics made from the repository's
-  //     own name AND an account created shortly before the repository AND one more signal (description
-  //     starting with Install/Download, description copied from an older or more starred repository, or
-  //     a README pointing to an installer in its own releases). Accounts are looked up (cached) only for
-  //     repositories that already have the topics; an account date that cannot be checked hides nothing.
+  // 1d. R12 — copies with their own installer (src/lib/copy-installer.ts). Way 1: two download/install
+  //     topics made from the repository's own name AND an account created shortly before the repository
+  //     AND one more signal. Way 2 (no topics): recent account AND description starting with
+  //     Install/Download AND description copied from a repository in our data. Accounts are looked up
+  //     (cached) only for repositories that pass the local checks; an unknown account date hides nothing.
   let copyLookups = 0;
   let copyLookupErrors = 0;
   let copyReadmes = 0;
   const copyHidden = new Set<number>();
   for (const r of repos) {
-    if (ownNameInstallTopics(r.name, r.topics).length < 2) continue;
+    // Way 1 needs the download topics; way 2 needs a description copied from our data. Cheap local
+    // checks first: the owner account is only looked up for repositories that pass one of them.
+    if (ownNameInstallTopics(r.name, r.topics).length < 2 && !mayMatchWithoutTopics(r, repos)) continue;
     if (!createdAtOf(r.owner) && copyLookups < MAX_COPY_LOOKUPS) {
       copyLookups++;
       if (!(await lookupAccount(r.owner))) copyLookupErrors++;
