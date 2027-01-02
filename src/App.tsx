@@ -25,6 +25,7 @@ import {
   applyFilters,
   countByCategory,
   DEFAULT_FILTERS,
+  filtersKey,
   inTab,
   languageOptions,
   sortRepos,
@@ -313,7 +314,10 @@ function Radar({ sources, fullError, onRetry, filters, favorites, onToggleFavori
     [radarSource, now, pageCategory],
   );
 
-  useEffect(() => setVisible(PAGE_SIZE), [effective]);
+  // Reset the "show more" counter only when the list itself changes (tab, filters, sort or search), not
+  // when opening or closing a repository re-creates an equal filters object.
+  const listKey = filtersKey(effective);
+  useEffect(() => setVisible(PAGE_SIZE), [listKey]);
 
   const canReset = JSON.stringify({ ...filters, tab: pageDefaults.tab }) !== JSON.stringify(pageDefaults) || query !== '';
   const reset = () => {

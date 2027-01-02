@@ -19,6 +19,15 @@ export const STAR_STEPS = [0, 5, 10, 50, 100, 500, 1000] as const;
 export const POPULAR_WINDOW_DAYS = 90;
 export const POPULAR_MIN_STARS = 5;
 
+/**
+ * A stable key of the values that define a list (tab, filters, sort and search). Opening or closing a
+ * repository changes the hash and creates a new Filters object with the same values: the key stays the
+ * same, so the list keeps its length and the page keeps its scroll position.
+ */
+export function filtersKey(f: Filters): string {
+  return [f.tab, f.query, f.category, f.language, f.minStars, f.dateField, f.dateRange, f.sort].join('\u0000');
+}
+
 export interface Filters {
   tab: TabId;
   query: string;
