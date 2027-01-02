@@ -124,6 +124,8 @@ export function buildRepos(results: QueryResult[], opts: BuildOptions): BuildRes
   stats.unique = candidates.size;
 
   const previousById = new Map((opts.previous ?? []).map((r) => [r.id, r]));
+  /** Categories of trusted (README) queries: a stored repo may owe a category to README text we cannot see. */
+  const trustedCategories = new Set(results.filter((r) => r.trust).map((r) => r.category));
   const storedIds = new Set<number>();
   const reviews = new Map(Object.entries(opts.reviews ?? {}).map(([k, v]) => [k.toLowerCase(), v]));
   const out = new Map<number, Repo>();
@@ -187,6 +189,15 @@ export function buildRepos(results: QueryResult[], opts: BuildOptions): BuildRes
       continue;
     }
     if (blocklist.patterns.some((re) => re.test(`${prev.name} ${prev.description ?? ''}`))) continue;
+    // Stored repositories are re-classified with the current rules too. A category that came from a
+    // trusted README query (not visible in the stored data) is carried over as that same hint.
+    const visible = classify(prev, rules);
+    const carried = prev.categories.filter((c) => trustedCategories.has(c) && !visible.includes(c));
+    const categories = carried.length ? classify(prev, rules, { trusted: carried }) : visible;
+    if (categories.length === 0) {
+      reject('irrelevant');
+      continue;
+    }
     // Stored repositories are re-evaluated with the current rules on every sync.
     const verdict = assessRisk(prev, risk);
     if (verdict) {
@@ -197,7 +208,7 @@ export function buildRepos(results: QueryResult[], opts: BuildOptions): BuildRes
     const { review: _old, popularEligible: _pe, ...rest } = prev;
     void _old;
     void _pe;
-    out.set(prev.id, { ...rest, ...(review ? { review } : {}) });
+    out.set(prev.id, { ...rest, categories, flags: detectFlags(prev), ...(review ? { review } : {}) });
     storedIds.add(prev.id);
     stats.retained++;
   }

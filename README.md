@@ -59,7 +59,7 @@ Radar web público para descubrir **repositorios recientes de GitHub sobre ciber
 ```
 config/
   queries.json        ← búsquedas de la Search API (edítalas como tus "dorks")
-  categories.json     ← reglas de clasificación (topics y palabras clave)
+  categories.json     ← reglas de clasificación (señales fuertes y débiles)
   blocklist.json      ← filtros anti-spam (propietarios, repos, patrones)
   brands.json         ← marcas y sus cuentas oficiales de GitHub (regla R2)
   content-rules.json  ← contenido que no se lista (reglas R3–R7)
@@ -167,7 +167,7 @@ npm test
 Cubren con Vitest:
 
 - **Normalización**: limpieza de texto (caracteres de control y bidi), topics, licencias, URLs construidas solo hacia `github.com` y fechas.
-- **Clasificación**: pesos (topic > nombre > descripción), varias categorías por repo, descarte de irrelevantes, detección de PoC y de seguridad de IA.
+- **Clasificación**: señales fuertes y débiles, el texto del autor por encima de un topic suelto, orden por evidencia, descarte de repos fuera de tema solo con evidencia, detección de PoC y de seguridad de IA.
 - **Calidad**: forks, archivados, spam y listas de bloqueo, sin falsos positivos en herramientas legítimas.
 - **Filtros y orden**: pestañas, categoría, lenguaje, estrellas, fecha de creación frente a última actividad, búsqueda y todos los órdenes.
 - **Pipeline**: deduplicación, conservación de `firstSeen`, retención temporal, reseñas y límite de tamaño.
@@ -200,14 +200,27 @@ Marcadores de fecha relativos: `{{created:30}}` → `created:>=<hace 30 días>` 
 
 ### Clasificación (`config/categories.json`)
 
-| Señal | Peso |
-|---|---|
-| Topic exacto | 3 |
-| Palabra clave en el nombre | 2 |
-| Palabra clave en la descripción | 1 |
-| Categoría de la búsqueda que lo encontró | 1 (2 si `trust`) |
+Cada categoría tiene señales **fuertes** (`topics`, `keywords`), que la describen sin ambigüedad (`osint`, `malware-analysis`), y **débiles** (`weakTopics`, `weakKeywords`), que son generales o compartidas con otras áreas (`cybersecurity`, `security`, `recon`, `sandbox`, `iam`, `exploit`).
 
-Un repo entra en cada categoría que sume **≥ 2**. Si no entra en ninguna, se descarta por irrelevante. "Cybersecurity" es la categoría genérica y va al final.
+| Señal | Puntos |
+|---|---|
+| Topic fuerte | 3 (+1 por cada topic fuerte adicional, máximo +2) |
+| Topic débil | 1 (máximo 2) |
+| Frase fuerte en el nombre / en la descripción | 3 / 2 |
+| Frase débil en el nombre / en la descripción | 1 / 1 |
+| Búsqueda de confianza (`trust`, coincidencia en el README) | 2 |
+| Búsqueda normal que lo encontró | 0 (ya se ve en los topics, el nombre o la descripción) |
+
+Reglas, en este orden:
+
+1. **Mínimo de 2 puntos** por categoría: basta un topic fuerte o una frase fuerte, pero un topic débil solo necesita el apoyo del nombre, la descripción u otro topic relacionado.
+2. **El texto del autor manda.** Una categoría específica que solo tiene topics se descarta cuando otra tiene apoyo en el nombre o la descripción y es igual de fuerte o más. Una mención de paso no anula un topic fuerte.
+3. **Frases compuestas.** Una frase contenida en otra más larga de otra categoría pertenece a la larga, salvo que sea su última palabra: "penetration testing agents" es seguridad de IA; "agentic pentesting" es pentesting y seguridad de IA.
+4. **Descripciones defensivas** (`defensiveFraming`): si la descripción trata de detectar, atrapar o engañar ataques, sus menciones de pentesting, red team, hacking ético o bug bounty describen el objetivo y no cuentan.
+5. **Orden por fuerza de la evidencia.** "Cybersecurity" es la categoría genérica y va al final. Cuando hay una categoría específica, necesita evidencia propia. Los topics y frases de otras categorías solo la usan para rescatar un repo de seguridad que no encaja en ninguna específica.
+6. **Fuera de tema, solo con evidencia.** Un repo sin categoría se descarta cuando tiene una descripción legible que no aporta apoyo. Sin descripción, o con una en un alfabeto que no podemos leer, se mantiene en la categoría genérica si tiene alguna señal de seguridad.
+
+Una frase que termina en `*` coincide con cualquier palabra que empiece igual, para idiomas con sufijos (`saldır*`). Las reglas se aplican también a los repos guardados de sincronizaciones anteriores.
 
 ### Calidad (`config/blocklist.json`)
 

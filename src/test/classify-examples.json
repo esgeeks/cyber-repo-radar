@@ -1,0 +1,334 @@
+[
+  {
+    "fullName": "Srg719/DevTube",
+    "description": "Distraction-free YouTube study workstation for CS, AI/ML & engineering students (Chrome MV3).",
+    "topics": [
+      "chrome-extension",
+      "computer-science",
+      "cybersecurity",
+      "gemini-api",
+      "machine-learning",
+      "manifest-v3",
+      "productivity",
+      "rss",
+      "youtube"
+    ],
+    "expected": "off-topic"
+  },
+  {
+    "fullName": "offerlake/offerlake",
+    "description": "Internships, PFE projects and entry-level jobs worldwide. Browse by field, country and experience. Updated daily.",
+    "topics": [
+      "ai",
+      "business",
+      "claude-code",
+      "codex",
+      "cybersecurity",
+      "data",
+      "data-science",
+      "engineering",
+      "entry-level",
+      "internships",
+      "jobs",
+      "marketing",
+      "software-engineering",
+      "tech"
+    ],
+    "expected": "off-topic"
+  },
+  {
+    "fullName": "zahiruddin586-cpu/ai-web-forge",
+    "description": "AI Web Solutions and Python Automation Projects by Krish Sharma 2026",
+    "topics": [
+      "artificial-intelligence",
+      "cybersecurity",
+      "frontend",
+      "game-development",
+      "prompt-engineering",
+      "python",
+      "roblox",
+      "web-developer"
+    ],
+    "expected": "off-topic"
+  },
+  {
+    "fullName": "Raven-Gt/ai-agent-attack-signatures",
+    "description": "Traffic signatures and detection methodology for AI-powered penetration-testing agents. Audited 65 frameworks; only 10 leave an attributable fingerprint on the target side.",
+    "topics": [
+      "agentic-ai",
+      "ai-agents",
+      "ai-security",
+      "attack-detection",
+      "blue-team",
+      "defensive-security",
+      "detection-engine",
+      "honeypot",
+      "ids",
+      "indicators-of-compromise",
+      "llm-security",
+      "network-security",
+      "osint",
+      "penetration-testing",
+      "pentest",
+      "security",
+      "security-tools",
+      "suricata",
+      "threat-detection",
+      "waf"
+    ],
+    "expected": [
+      "blue-team",
+      "ai-security",
+      "cybersecurity"
+    ]
+  },
+  {
+    "fullName": "dbx0/executioner",
+    "description": "The agentic pentesting environment that lives on your machine. AI agent teams, visual workflows and your own tools, 100% local.",
+    "topics": [
+      "ai-agents",
+      "bug-bounty",
+      "electron",
+      "offensive-security",
+      "pentesting",
+      "recon",
+      "red-team",
+      "security",
+      "typescript",
+      "workflow-automation"
+    ],
+    "expected": [
+      "pentesting",
+      "ai-security",
+      "cybersecurity"
+    ]
+  },
+  {
+    "fullName": "GyulyVGC/sniffnet",
+    "description": "Comfortably monitor your network traffic 🕵️ ♂️",
+    "topics": [
+      "app",
+      "application",
+      "cybersecurity",
+      "gui",
+      "iced",
+      "ip-geolocation",
+      "ipfix",
+      "linux",
+      "macos",
+      "network",
+      "network-monitoring",
+      "networking",
+      "packet-capture",
+      "packet-sniffer",
+      "pcap",
+      "rust",
+      "security",
+      "tool",
+      "utility",
+      "windows"
+    ],
+    "expected": [
+      "cybersecurity"
+    ]
+  },
+  {
+    "fullName": "ntop/nDPI",
+    "description": "Open Source Deep Packet Inspection Software Toolkit",
+    "topics": [
+      "cybersecurity",
+      "deep-packet-inspection",
+      "dpi",
+      "ndpi",
+      "network",
+      "traffic-analysis"
+    ],
+    "expected": [
+      "cybersecurity"
+    ]
+  },
+  {
+    "fullName": "FoxIO-LLC/ja4",
+    "description": "JA4+ is a suite of network fingerprinting standards",
+    "topics": [
+      "cybersecurity",
+      "ja3",
+      "ja3-fingerprint",
+      "ja4",
+      "ja4-fingerprint",
+      "ja4h",
+      "ja4x",
+      "jarm",
+      "network-analysis",
+      "network-forensics"
+    ],
+    "expected": [
+      "digital-forensics",
+      "cybersecurity"
+    ]
+  },
+  {
+    "fullName": "cisagov/ScubaGear",
+    "description": "Automation to assess the state of your M365 tenant against CISA's baselines",
+    "topics": [
+      "assessment-tool",
+      "cisa",
+      "contributions-welcome",
+      "cybersecurity",
+      "m365",
+      "open-policy-agent",
+      "open-source",
+      "powershell",
+      "rego",
+      "scuba",
+      "scubaconnect",
+      "security",
+      "security-automation"
+    ],
+    "expected": [
+      "cybersecurity"
+    ]
+  },
+  {
+    "fullName": "InterceptSuite/ProxyBridge",
+    "description": "Proxy Client to force proxy to any Windows, MacOS, Linux, Android & iOS Application TCP and UDP traffic",
+    "topics": [
+      "android",
+      "android-proxy",
+      "c",
+      "cybersecurity",
+      "http3",
+      "httpproxy",
+      "ios",
+      "ios-proxy",
+      "linux",
+      "linux-proxy",
+      "macos",
+      "macos-app",
+      "macos-proxy",
+      "proxifier",
+      "proxy-client",
+      "proxyclient",
+      "tcp",
+      "thick-client",
+      "udp",
+      "windows"
+    ],
+    "expected": [
+      "cybersecurity"
+    ]
+  },
+  {
+    "fullName": "biandratti/huginn-net",
+    "description": "Multi-protocol passive fingerprinting library: TCP/HTTP (p0f-style) + TLS (JA4-style) analysis in Rust",
+    "topics": [
+      "akamai-fingerprint",
+      "bot-detection",
+      "browser-detection",
+      "cybersecurity",
+      "ja4-tls",
+      "network",
+      "network-analysis",
+      "network-security",
+      "os-detection",
+      "os-fingerprinting",
+      "p0f",
+      "passive-fingerprinting",
+      "scapy",
+      "security",
+      "security-tools",
+      "tls-fingerprint",
+      "traffic-analysis"
+    ],
+    "expected": [
+      "cybersecurity"
+    ]
+  },
+  {
+    "fullName": "SentryPeer/SentryPeer",
+    "description": "Protect your SIP Servers from bad actors at https://sentrypeer.org",
+    "topics": [
+      "cybersecurity",
+      "fraud",
+      "fraud-detection",
+      "fraud-prevention",
+      "honeypot",
+      "machine-learning",
+      "p2p",
+      "peer-communication",
+      "peer-discovery",
+      "peer-to-peer",
+      "phonenumber",
+      "security",
+      "security-scanner",
+      "security-tools",
+      "sentrypeer",
+      "sip",
+      "software-engineering",
+      "telecommunications",
+      "telecoms-intelligence",
+      "voip"
+    ],
+    "expected": [
+      "cybersecurity"
+    ]
+  },
+  {
+    "fullName": "midudev/brechas.es",
+    "description": "Registro ciudadano de brechas de seguridad y datos personales en España. Historial de empresas, fuentes y manifiesto.",
+    "topics": [
+      "aepd",
+      "brechas-de-seguridad",
+      "ciberseguridad",
+      "civic-tech",
+      "cybersecurity",
+      "data-breach",
+      "data-breaches",
+      "data-protection",
+      "datos-abiertos",
+      "datos-personales",
+      "gdpr",
+      "infosec",
+      "open-data",
+      "privacidad",
+      "privacy",
+      "proteccion-de-datos",
+      "rgpd",
+      "security",
+      "spain",
+      "transparencia"
+    ],
+    "expected": [
+      "cybersecurity"
+    ]
+  },
+  {
+    "fullName": "rgroesslinger/hashcat-gui",
+    "description": "A graphical user interface for hashcat, the password recovery utility",
+    "topics": [
+      "cybersecurity",
+      "gui",
+      "hashcat",
+      "password-cracking-ethical",
+      "password-recovery",
+      "qt6",
+      "security"
+    ],
+    "expected": [
+      "cybersecurity"
+    ]
+  },
+  {
+    "fullName": "magicsword-io/LOLRMM",
+    "description": "LotL RMM",
+    "topics": [
+      "cybersecurity",
+      "detections",
+      "lotl",
+      "remotemanagement"
+    ],
+    "expected": [
+      "cybersecurity"
+    ]
+  }
+]

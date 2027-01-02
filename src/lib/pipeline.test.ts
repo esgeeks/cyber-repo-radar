@@ -168,3 +168,21 @@ describe('manual block list (with reasons in the private log)', () => {
     expect(Object.keys(repos[0]!)).not.toContain('homepage');
   });
 });
+
+describe('buildRepos: stored repositories are re-classified', () => {
+  const lastSeen = new Date(NOW.getTime() - 3 * 3600_000).toISOString();
+  it('drops a stored off-topic repository and fixes the categories of the rest', () => {
+    const offTopic = makeRepo({ id: 901, fullName: 'a/study-tube', name: 'study-tube', description: 'Distraction-free YouTube study workstation for students', topics: ['cybersecurity', 'productivity'], categories: ['cybersecurity'], lastSeen });
+    const wrong = makeRepo({ id: 902, fullName: 'b/executioner', name: 'executioner', description: 'The agentic pentesting environment that lives on your machine', topics: ['pentesting', 'recon', 'red-team', 'bug-bounty'], categories: ['pentesting', 'red-team', 'osint', 'bug-bounty'], lastSeen });
+    const { repos, stats } = buildRepos([], { now: NOW, previous: [offTopic, wrong] });
+    expect(repos.map((r) => r.id)).toEqual([902]);
+    expect(repos[0]!.categories).toEqual(['pentesting', 'ai-security']);
+    expect(stats.rejected.irrelevant).toBe(1);
+  });
+  it('keeps a category a stored repository owed to a trusted README query', () => {
+    const readmeOnly = makeRepo({ id: 903, fullName: 'c/helper', name: 'helper', description: 'Agent toolkit', topics: [], categories: ['ai-security'], lastSeen });
+    const trustedRun = { queryId: 'ai', category: 'ai-security' as const, trust: true, items: [] };
+    expect(buildRepos([trustedRun], { now: NOW, previous: [readmeOnly] }).repos[0]?.categories).toEqual(['ai-security']);
+    expect(buildRepos([], { now: NOW, previous: [readmeOnly] }).repos).toEqual([]);
+  });
+});

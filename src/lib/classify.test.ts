@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { classify, detectFlags, matchesKeyword, normalizeName, scoreCategories } from './classify';
+import examples from '../test/classify-examples.json';
 
 const repo = (name: string, description: string | null = null, topics: string[] = []) => ({ name, description, topics });
 
@@ -15,33 +16,100 @@ describe('matchesKeyword', () => {
     expect(matchesKeyword('a recon tool', 'recon')).toBe(true);
     expect(matchesKeyword('reconcile accounts', 'recon')).toBe(false);
   });
+  it('supports a trailing * for words with suffixes', () => {
+    expect(matchesKeyword('saldırganların', 'saldır*')).toBe(true);
+    expect(matchesKeyword('asaldır', 'saldır*')).toBe(false);
+  });
   it('treats spaces and hyphens as equivalent', () => {
     expect(matchesKeyword('a red-team toolkit', 'red team')).toBe(true);
   });
 });
 
 describe('scoreCategories', () => {
-  it('weights topics > name > description', () => {
+  it('weights strong topics > strong name > strong description, and weak signals at 1', () => {
     expect(scoreCategories(repo('x', null, ['osint'])).get('osint')).toBe(3);
-    expect(scoreCategories(repo('osint-kit')).get('osint')).toBe(2);
-    expect(scoreCategories(repo('x', 'an osint helper')).get('osint')).toBe(1);
+    expect(scoreCategories(repo('osint-kit')).get('osint')).toBe(3);
+    expect(scoreCategories(repo('x', 'an osint helper')).get('osint')).toBe(2);
+    expect(scoreCategories(repo('x', null, ['recon'])).get('osint')).toBe(1);
+    expect(scoreCategories(repo('x', 'a recon helper')).get('osint')).toBe(1);
   });
-  it('adds query hints', () => {
-    expect(scoreCategories(repo('x', 'an osint helper'), undefined, { hinted: ['osint'] }).get('osint')).toBe(2);
+  it('ignores untrusted query hints and counts trusted (README) ones', () => {
+    expect(scoreCategories(repo('x', null, ['cybersecurity']), undefined, { hinted: ['cybersecurity'] }).get('cybersecurity')).toBe(1);
     expect(scoreCategories(repo('x'), undefined, { trusted: ['ai-security'] }).get('ai-security')).toBe(2);
   });
 });
 
-describe('classify', () => {
-  it('assigns multiple categories, best first', () => {
-    const cats = classify(repo('subdomain-recon', 'Subdomain enumeration for bug bounty hunters', ['bug-bounty', 'osint']));
-    // osint: topic (3) + "recon" in name (2) = 5; bug-bounty: topic (3) + description (1) = 4
-    expect(cats.slice(0, 2)).toEqual(['osint', 'bug-bounty']);
+describe('classify: strong and weak topics', () => {
+  it('a strong topic is enough on its own', () => {
+    expect(classify(repo('x', null, ['malware-analysis']))).toEqual(['malware-analysis']);
   });
-  it('puts the generic cybersecurity category last', () => {
-    const cats = classify(repo('x', null, ['cybersecurity', 'malware-analysis']));
-    expect(cats).toEqual(['malware-analysis', 'cybersecurity']);
+  it('a weak topic alone is not enough', () => {
+    for (const t of ['recon', 'sandbox', 'iam', 'exploit', 'soc', 'c2']) {
+      expect(classify(repo('my-tool', 'A small utility for teams', [t]))).not.toContain(expect.stringMatching(/osint|malware-analysis|cloud-security|pentesting|blue-team|red-team/));
+    }
+    expect(classify(repo('my-tool', 'A small utility for teams', ['cybersecurity']))).toEqual([]);
   });
+  it('a weak topic counts with support from the name, the description or a related topic', () => {
+    expect(classify(repo('my-tool', 'Passive recon of domains', ['recon']))).toContain('osint');
+    expect(classify(repo('recon-kit', 'Utility', ['recon']))).toContain('osint');
+    expect(classify(repo('my-tool', 'Utility', ['recon', 'reconnaissance']))).toContain('osint');
+    expect(classify(repo('my-tool', 'Network monitor', ['cybersecurity', 'packet-capture']))).toEqual(['cybersecurity']);
+  });
+  it('a single topic gives way to a category backed by the name or description at least as strongly', () => {
+    expect(classify(repo('x', 'An agentic pentesting environment', ['pentesting', 'recon', 'red-team', 'bug-bounty']))).toEqual(['pentesting', 'ai-security']);
+  });
+  it('a passing mention does not override a stronger topic', () => {
+    const cats = classify(repo('find-me', 'Shows leaks and password-stealing malware about you', ['osint', 'privacy']));
+    expect(cats[0]).toBe('osint');
+  });
+  it('orders categories by the strength of the evidence and puts the generic bucket last', () => {
+    const cats = classify(repo('subdomain-recon', 'Subdomain enumeration for bug bounty hunters', ['bug-bounty', 'osint', 'cybersecurity', 'security']));
+    expect(cats[0]).toBe('bug-bounty');
+    expect(cats.at(-1)).toBe('cybersecurity');
+  });
+  it('the generic bucket needs its own evidence when a specific category exists', () => {
+    expect(classify(repo('x', null, ['cybersecurity', 'malware-analysis']))).toEqual(['malware-analysis']);
+    expect(classify(repo('x', null, ['cybersecurity', 'security', 'malware-analysis']))).toEqual(['malware-analysis', 'cybersecurity']);
+  });
+  it('phrases about AI pentest agents as a target count for AI security, not pentesting, in a defensive description', () => {
+    expect(classify(repo('agent-signatures', 'Detection methodology for AI-powered penetration-testing agents', ['pentest', 'ai-security']))).not.toContain('pentesting');
+    expect(classify(repo('agent', 'Autonomous pentesting agent with Kali tools', ['pentesting']))).toContain('pentesting');
+  });
+});
+
+describe('classify: missing description and other languages', () => {
+  it('keeps a repo with no description and only weak signals (doubt)', () => {
+    expect(classify(repo('tool', null, ['cybersecurity']))).toEqual(['cybersecurity']);
+    expect(classify(repo('tool', '   ', ['security']))).toEqual(['cybersecurity']);
+  });
+  it('keeps a repo whose description is in a script we cannot read', () => {
+    expect(classify(repo('tool', '소규모 웹 서버용 프로그램', ['cybersecurity']))).toEqual(['cybersecurity']);
+  });
+  it('recognizes security words in Spanish, Portuguese, Chinese, Russian and Turkish', () => {
+    expect(classify(repo('x', 'Registro de brechas de seguridad', ['cybersecurity']))).toEqual(['cybersecurity']);
+    expect(classify(repo('x', 'Análise de pacotes maliciosos', ['cybersecurity']))).toEqual(['cybersecurity']);
+    expect(classify(repo('x', '网站漏洞检测工具', ['cybersecurity']))).toEqual(['cybersecurity']);
+    expect(classify(repo('x', 'Система безопасности сети', ['cybersecurity']))).toEqual(['cybersecurity']);
+    expect(classify(repo('x', 'Yapay zekâ destekli saldırganların analizi', ['cybersecurity']))).toEqual(['cybersecurity']);
+    expect(classify(repo('x', '渗透测试工具', []))).toContain('pentesting');
+  });
+  it('discards an off-topic repo with a readable description and only a generic tag', () => {
+    expect(classify(repo('study-tube', 'Distraction-free YouTube study workstation for students', ['cybersecurity', 'productivity']))).toEqual([]);
+  });
+});
+
+describe('classify: examples from real data', () => {
+  const cases = examples as { fullName: string; description: string | null; topics: string[]; expected: string[] | 'off-topic' }[];
+  for (const c of cases) {
+    it(`${c.fullName}`, () => {
+      const cats = classify({ name: c.fullName.split('/')[1]!, description: c.description, topics: c.topics });
+      if (c.expected === 'off-topic') expect(cats).toEqual([]);
+      else expect(cats).toEqual(c.expected);
+    });
+  }
+});
+
+describe('classify: basics', () => {
   it('returns [] for irrelevant repositories', () => {
     expect(classify(repo('todo-app', 'A simple todo list in React', ['react']))).toEqual([]);
   });
