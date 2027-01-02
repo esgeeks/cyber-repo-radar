@@ -1,7 +1,10 @@
 {
   "$comment": "Quality filters. owners/repos are matched case-insensitively. descriptionPatterns are JavaScript regular expressions (case-insensitive) tested against name + description. Add entries here to hide spam or malicious repositories. `reasons` (optional) records why a repo or owner was blocked; it goes to the private hidden-repositories log (code M1-bloqueo-manual), never to the website.",
   "owners": [
+    "BugHunter-claude",
     "CrimsonCheetah",
+    "cvedeck",
+    "decepticon-lightweight",
     "memoryswordsmanlaud",
     "Rayflaintensify"
   ],
@@ -49,11 +52,14 @@
   "reasons": {
     "7shdcd77cb-ship-it/awesome-free-ai-apis": "fuera de tema: es un directorio de APIs de IA, no de ciberseguridad",
     "AmplitudeHawkLive93/playtime-osint-gaming-profiles": "red coordinada: 15 repos creados el 2026-11-13 por cuentas creadas el 2026-08-15 en unos 5 minutos; todos enlazan a descargas en awesomeosint.tools (retirado por el patrón, no se afirma que sea malware)",
+    "BugHunter-claude": "copia de un proyecto conocido con instalador propio: cuenta creada minutos antes que su único repositorio, descripción copiada del original con «Install»/«Download» al inicio, topics de descarga e instalación con el nombre de la herramienta y README que dirige a un archivo comprimido en sus propios releases; se retira por el patrón (original: elementalsouls/Claude-BugHunter)",
     "CaptureMiller/strata-osint-domain-recon": "red coordinada: 15 repos creados el 2026-11-13 por cuentas creadas el 2026-08-15 en unos 5 minutos; todos enlazan a descargas en awesomeosint.tools (retirado por el patrón, no se afirma que sea malware)",
     "CaveLawmaker/tagless-osint-metadata-remover": "red coordinada: 15 repos creados el 2026-11-13 por cuentas creadas el 2026-08-15 en unos 5 minutos; todos enlazan a descargas en awesomeosint.tools (retirado por el patrón, no se afirma que sea malware)",
     "cloudriverwedge/loupe-osint-image-verification": "red coordinada: 15 repos creados el 2026-11-13 por cuentas creadas el 2026-08-15 en unos 5 minutos; todos enlazan a descargas en awesomeosint.tools (retirado por el patrón, no se afirma que sea malware)",
     "CrimsonCheetah": "publica páginas de descarga con nombres de proyectos ajenos (KeePassXC y NVIDIA NeMo Guardrails); el botón de la segunda lleva a software-expert.cv",
     "CrimsonCheetah/keepassxc-free-download-2026": "uso sospechoso de marca: no es el proyecto oficial de KeePassXC y promete \"free download, full version, offline installer\"",
+    "cvedeck": "copia de un proyecto conocido con instalador propio: cuenta creada minutos antes que su único repositorio, descripción copiada del original con «Install»/«Download» al inicio, topics de descarga e instalación con el nombre de la herramienta y README que dirige a un archivo comprimido en sus propios releases; se retira por el patrón (original: HACKER2025998/cvedeck)",
+    "decepticon-lightweight": "copia de un proyecto conocido con instalador propio: cuenta creada minutos antes que su único repositorio, descripción copiada del original con «Install»/«Download» al inicio, topics de descarga e instalación con el nombre de la herramienta y README que dirige a un archivo comprimido en sus propios releases; se retira por el patrón (original: BitterSecurity/Decepticon)",
     "Dimrasymbolize/azimuth-osint-photo-geolocation": "red coordinada: 15 repos creados el 2026-11-13 por cuentas creadas el 2026-08-15 en unos 5 minutos; todos enlazan a descargas en awesomeosint.tools (retirado por el patrón, no se afirma que sea malware)",
     "Driftgrocontact/spout-osint-whale-alerts": "red coordinada: 15 repos creados el 2026-11-13 por cuentas creadas el 2026-08-15 en unos 5 minutos; todos enlazan a descargas en awesomeosint.tools (retirado por el patrón, no se afirma que sea malware)",
     "JouninGlide65/assay-osint-crypto-aml-check": "red coordinada: 15 repos creados el 2026-11-13 por cuentas creadas el 2026-08-15 en unos 5 minutos; todos enlazan a descargas en awesomeosint.tools (retirado por el patrón, no se afirma que sea malware)",
